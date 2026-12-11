@@ -1,0 +1,26 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "LostModern (DesktopGL)",
+            "type": "dotnet",
+            "request": "launch",
+            "projectPath": "${workspaceFolder}/Platforms/DesktopGL/LostModern.DesktopGL.csproj",
+            "preLaunchTask": "Build: DesktopGL"
+        }
+        ,
+        {
+            "name": "LostModern (Android)",
+            "type": "maui",
+            "request": "launch",
+            "preLaunchTask": "Build: Android"
+        }
+        ,
+        {
+            "name": "LostModern (iOS)",
+            "type": "maui",
+            "request": "launch",
+            "preLaunchTask": "Build: iOS"
+        }
+    ]
+}

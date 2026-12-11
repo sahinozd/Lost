@@ -1,0 +1,20 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/Platforms/">
+    <Project Path="Platforms/Android/LostModern.Android.csproj">
+      <Deploy />
+    </Project>
+    <Project Path="Platforms/DesktopGL/LostModern.DesktopGL.csproj" />
+  </Folder>
+  <Folder Name="/Source/">
+    <Project Path="Source/LostModern.Shared.csproj" />
+  </Folder>
+  <Folder Name="/Tests/">
+    <Project Path="Tests/Lost.Tests.csproj" />
+  </Folder>
+  <Project Path="Content/Content.csproj" />
+</Solution>

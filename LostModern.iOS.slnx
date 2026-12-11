@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/Platforms/">
+    <Project Path="Platforms/iOS/LostModern.iOS.csproj" />
+  </Folder>
+  <Folder Name="/Source/">
+    <Project Path="Source/LostModern.Shared.csproj" />
+  </Folder>
+  <Project Path="Content/Content.csproj" />
+</Solution>
