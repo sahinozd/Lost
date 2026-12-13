@@ -12,4 +12,5 @@ public enum ScreenType
     Random,
     Help,
     Tutorial,
+    Endgame,
 }

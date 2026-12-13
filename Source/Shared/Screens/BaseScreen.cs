@@ -67,6 +67,7 @@ public abstract class BaseScreen
                 case ScreenType.Help:
                 case ScreenType.Tutorial:
                 case ScreenType.LevelSelection:
+                case ScreenType.Endgame:
                     PropertyBag.ScreenType = ScreenType.Main;
                     break;
                 case ScreenType.LevelCompleted:

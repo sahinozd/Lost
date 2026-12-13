@@ -6,8 +6,10 @@ namespace Lost.Shared.Entities;
 public sealed class FireballBoost
 {
     public const float Duration = 30f;
+    public static readonly TimeSpan ShotInterval = TimeSpan.FromMilliseconds(320);
     private readonly TimeProvider _clock;
     private long? _startedAt;
+    private long? _lastBoostShotAt;
 
     /// <summary>
     /// Creates a boost timer using the supplied clock, or the system clock by default.
@@ -28,7 +30,14 @@ public sealed class FireballBoost
     /// <summary>
     /// Starts or refreshes thirty real time seconds of unlimited fireballs.
     /// </summary>
-    public void Activate() => _startedAt = _clock.GetTimestamp();
+    public void Activate()
+    {
+        if (!IsActive)
+        {
+            _lastBoostShotAt = null;
+        }
+        _startedAt = _clock.GetTimestamp();
+    }
 
     /// <summary>
     /// Allows a free shot during the boost, otherwise spends one stored fireball if available.
@@ -41,6 +50,13 @@ public sealed class FireballBoost
     {
         if (IsActive)
         {
+            var now = _clock.GetTimestamp();
+            if (_lastBoostShotAt.HasValue &&
+                _clock.GetElapsedTime(_lastBoostShotAt.Value, now) < ShotInterval)
+            {
+                return false;
+            }
+            _lastBoostShotAt = now;
             return true;
         }
 

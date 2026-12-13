@@ -130,6 +130,37 @@ public class Tree : BaseEntity
             {
                 PropertyBag.SpriteBatch.Draw(PropertyBag.Content.UiPixel, new Rectangle(cell.Right - 5, cell.Y, 5, cell.Height), Color.Black * 0.65f);
             }
+            if ((x * 7 + y * 11) % 9 == 0)
+            {
+                DrawLandmark(cell);
+            }
+        }
+    }
+
+    private void DrawLandmark(Rectangle cell)
+    {
+        var pixel = PropertyBag.Content.UiPixel;
+        var batch = PropertyBag.SpriteBatch;
+        var center = cell.Center.X;
+        if (_levelType == LevelType.Level3)
+        {
+            var stone = new Color(105, 121, 119);
+            batch.Draw(pixel, new Rectangle(center - 18, cell.Y + 25, 36, 48), stone);
+            batch.Draw(pixel, new Rectangle(center - 12, cell.Y + 19, 24, 6), stone);
+            batch.Draw(pixel, new Rectangle(center - 2, cell.Y + 34, 4, 22), Color.LightSlateGray);
+            batch.Draw(pixel, new Rectangle(center - 9, cell.Y + 40, 18, 4), Color.LightSlateGray);
+        }
+        else if (_levelType == LevelType.Level5)
+        {
+            var gold = new Color(182, 146, 93);
+            batch.Draw(pixel, new Rectangle(center - 3, cell.Y + 22, 6, 48), gold);
+            batch.Draw(pixel, new Rectangle(center - 14, cell.Y + 34, 28, 6), gold);
+        }
+        else if (_levelType == LevelType.Level8)
+        {
+            var ember = new Color(148, 79, 125);
+            batch.Draw(pixel, new Rectangle(center - 20, cell.Y + 35, 40, 3), ember);
+            batch.Draw(pixel, new Rectangle(center - 3, cell.Y + 24, 6, 28), ember);
         }
     }
 

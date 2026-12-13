@@ -8,6 +8,7 @@ namespace Lost.Shared.Entities.Characters;
 public class OrangeGhost : BaseGhost
 {
     protected override float ChaseChance { get { return 0.75f; } }
+    protected override Color AuraColor => new Color(235, 151, 79);
     private bool _amountDeducted;
     private Texture2D _deduction;
 

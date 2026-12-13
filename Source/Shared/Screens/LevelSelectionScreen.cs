@@ -69,11 +69,10 @@ public class LevelSelectionScreen : BaseScreen, IScreen
     {
         for (var i = 0; i < _drawables.Count; i++)
         {
-            float alpha = 1;
             var l = _drawables[i].Item1;
             var t = _drawables[i].Item2;
             var r = _drawables[i].Item3;
-            var tint = l.IsAvailable ? Color.White : Color.White * 0.2f;
+            var tint = l.IsAvailable ? Color.White : Color.White * 0.6f;
 
             if (l.IsAvailable)
             {
@@ -90,8 +89,7 @@ public class LevelSelectionScreen : BaseScreen, IScreen
             }
             else
             {
-                alpha = 0.2f;
-                PropertyBag.SpriteBatch.Draw(t, r, i == 0 ? Color.White : Color.White * alpha);
+                PropertyBag.SpriteBatch.Draw(t, r, tint);
             }
 
             var theme = GetTheme(l.LevelType);
@@ -111,7 +109,15 @@ public class LevelSelectionScreen : BaseScreen, IScreen
                 star = PropertyBag.Content.Stars3;
             }
 
-            PropertyBag.SpriteBatch.Draw(star, new Rectangle(r.X + 48, r.Y + 93, (int)((star.Width / 2f) * 0.7), (int)((star.Height / 2f) * 0.7)), i == 0 ? Color.White : Color.White * alpha);
+            if (l.IsAvailable)
+            {
+                PropertyBag.SpriteBatch.Draw(star, new Rectangle(r.X + 48, r.Y + 93, (int)((star.Width / 2f) * 0.7), (int)((star.Height / 2f) * 0.7)), Color.White);
+            }
+            else
+            {
+                UiText.Draw(PropertyBag.SpriteBatch, PropertyBag.Content.Font, "LOCKED",
+                    new Rectangle(r.X + 18, r.Y + 100, r.Width - 36, 30), tint, 0.7f, padding: 2);
+            }
         }
 
         PropertyBag.SpriteBatch.Draw(_backButton, _backButtonRectangle, Color.White);

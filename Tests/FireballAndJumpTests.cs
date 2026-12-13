@@ -6,6 +6,38 @@ namespace Lost.Tests;
 
 public class FireballAndJumpTests
 {
+    [Fact]
+    public void JumpVisualRisesAndGrowsWithoutChangingGroundBounds()
+    {
+        var jump = new JumpState();
+        var ground = new Rectangle(100, 200, 120, 120);
+        Assert.Equal(ground, jump.VisualBounds(ground));
+        Assert.True(jump.TryStart());
+        jump.Update(.325f);
+        var apex = jump.VisualBounds(ground);
+        Assert.Equal(150, apex.Width);
+        Assert.Equal(150, apex.Height);
+        Assert.Equal(ground.Center.X, apex.Center.X);
+        Assert.Equal(ground.Bottom - 64, apex.Bottom);
+        jump.Update(.325f);
+        Assert.Equal(ground, jump.VisualBounds(ground));
+    }
+
+    [Fact]
+    public void DodgeFeedbackHappensOnlyOncePerAirborneJump()
+    {
+        var jump = new JumpState();
+        Assert.False(jump.TryCelebrateDodge(true));
+        jump.TryStart();
+        Assert.False(jump.TryCelebrateDodge(false));
+        Assert.True(jump.TryCelebrateDodge(true));
+        Assert.False(jump.TryCelebrateDodge(true));
+        jump.Update(1.6f);
+        Assert.False(jump.TryCelebrateDodge(true));
+        jump.TryStart();
+        Assert.True(jump.TryCelebrateDodge(true));
+    }
+
     private sealed class ManualClock : TimeProvider
     {
         private long _timestamp;
@@ -26,10 +58,12 @@ public class FireballAndJumpTests
         for (var i = 0; i < 50; i++)
         {
             Assert.True(boost.TrySpend(data));
+            clock.Advance(FireballBoost.ShotInterval);
         }
 
         Assert.Equal(stored, data.OwnedFlames);
-        clock.Advance(TimeSpan.FromTicks(30 * TimeSpan.TicksPerSecond - 1));
+        clock.Advance(TimeSpan.FromTicks(30 * TimeSpan.TicksPerSecond - 1) -
+            TimeSpan.FromTicks(50 * FireballBoost.ShotInterval.Ticks));
         Assert.True(boost.IsActive);
         Assert.InRange(boost.SecondsLeft, 0.00000009f, 0.00000011f);
         Assert.True(boost.TrySpend(data));
@@ -38,6 +72,37 @@ public class FireballAndJumpTests
         Assert.Equal(0f, boost.SecondsLeft);
         Assert.Equal(stored > 0, boost.TrySpend(data));
         Assert.Equal(Math.Max(0, stored - 1), data.OwnedFlames);
+    }
+
+    [Fact]
+    public void UnlimitedFireRequiresAnIntervalEvenAfterRepeatedPressesOrRefresh()
+    {
+        var clock = new ManualClock();
+        var boost = new FireballBoost(clock);
+        var data = new UserData { OwnedFlames = 4 };
+        boost.Activate();
+        Assert.True(boost.TrySpend(data));
+        Assert.False(boost.TrySpend(data));
+        clock.Advance(FireballBoost.ShotInterval - TimeSpan.FromTicks(1));
+        boost.Activate();
+        Assert.False(boost.TrySpend(data));
+        clock.Advance(TimeSpan.FromTicks(1));
+        Assert.True(boost.TrySpend(data));
+        Assert.Equal(4, data.OwnedFlames);
+    }
+
+    [Fact]
+    public void NewBoostAfterExpiryAllowsAnImmediateShot()
+    {
+        var clock = new ManualClock();
+        var boost = new FireballBoost(clock);
+        var data = new UserData();
+        boost.Activate();
+        clock.Advance(TimeSpan.FromSeconds(29.9));
+        Assert.True(boost.TrySpend(data));
+        clock.Advance(TimeSpan.FromSeconds(.1));
+        boost.Activate();
+        Assert.True(boost.TrySpend(data));
     }
 
     [Fact]

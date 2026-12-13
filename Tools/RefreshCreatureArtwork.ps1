@@ -1,3 +1,5 @@
+param([switch]$CreaturesOnly, [switch]$CharactersOnly)
+
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 $references = @('System.Drawing.Common', 'System.Drawing.Primitives')
@@ -72,70 +74,148 @@ public static class LostCreatureArtwork
             output.Save(path, ImageFormat.Png);
         }
     }
-    static void Zombie(Graphics g, int frame)
+    static void Shaded(Graphics g, GraphicsPath path, Color light, Color dark, PointF top, PointF bottom)
     {
-        float sway = (float)Math.Sin(frame * Math.PI / 2) * 7;
-        var skin = Color.FromArgb(128, 156, 105);
-        Oval(g, Color.FromArgb(55, 0, 0, 0), 55, 220, 148, 18);
-        Shape(g, Color.FromArgb(56, 57, 69), P(92,170),P(121,175),P(116+sway,219),P(83+sway,222));
-        Shape(g, Color.FromArgb(67, 65, 76), P(131,173),P(159,168),P(176-sway,219),P(141-sway,221));
-        Oval(g, Color.FromArgb(48, 36, 34), 74+sway,211,44,21);
-        Oval(g, Color.FromArgb(48, 36, 34), 140-sway,212,47,21);
-        Shape(g, Color.FromArgb(76, 86, 66), P(87,105),P(157,103),P(173,171),P(156,188),P(143,177),P(130,192),P(113,179),P(88,189));
-        Shape(g, Color.FromArgb(94, 102, 80), P(87,110),P(70,124),P(42,112+sway),P(36,134+sway),P(75,148),P(95,134));
-        Shape(g, Color.FromArgb(84, 94, 74), P(153,111),P(181,116),P(211,99-sway),P(221,119-sway),P(181,142),P(159,134));
-        Oval(g, skin, 22,106+sway,29,30);
-        Oval(g, skin, 204,94-sway,30,31);
-        using (var pen = new Pen(Color.FromArgb(166, 183, 133), 4))
-            for (int i=0;i<3;i++) { g.DrawLine(pen,25+i*7,113+sway,20+i*7,99+sway); g.DrawLine(pen,213+i*6,103-sway,216+i*6,88-sway); }
-        Shape(g, Color.FromArgb(205, 184, 145), P(118,109),P(133,110),P(135,144),P(124,155),P(115,136));
-        Shape(g, Color.FromArgb(68, 51, 60), P(123,115),P(130,115),P(127,130),P(135,159),P(126,168),P(119,158),P(123,131));
-        Oval(g, Color.FromArgb(93, 124, 80), 86,43,82,82);
-        Oval(g, skin, 83,35,84,81);
-        Shape(g, Color.FromArgb(48, 45, 37), P(84,63),P(87,34),P(102,25),P(112,35),P(128,26),P(134,35),P(156,31),P(166,58),P(146,46),P(130,55),P(110,46));
-        Oval(g, Color.FromArgb(84, 101, 69), 86,75,31,20);
-        Oval(g, Color.FromArgb(84, 101, 69), 136,70,30,23);
-        Oval(g, Color.FromArgb(240, 218, 145), 92,70,23,19);
-        Oval(g, Color.FromArgb(240, 218, 145), 138,67,22,22);
-        Oval(g, Color.FromArgb(35, 38, 29), 102,74,7,10);
-        Oval(g, Color.FromArgb(35, 38, 29), 143,72,8,11);
-        Shape(g, Color.FromArgb(100, 124, 81), P(125,77),P(116,96),P(130,95));
-        Shape(g, Color.FromArgb(46, 37, 39), P(108,101),P(150,98),P(146,110),P(113,114));
-        using (var tooth = new SolidBrush(Color.FromArgb(223, 212, 171)))
-            for (int i=0;i<4;i++) g.FillRectangle(tooth,113+i*8,101,5,6);
-        using (var stitch = new Pen(Color.FromArgb(46, 63, 42), 2)) { g.DrawLine(stitch,147,51,157,60); g.DrawLine(stitch,150,49,148,55); g.DrawLine(stitch,156,53,152,59); }
-        using (var seam = new Pen(Color.FromArgb(148, 144, 106), 2)) { g.DrawLine(seam,98,128,95,162); g.DrawLine(seam,153,147,161,167); }
+        using (var fill = new LinearGradientBrush(top, bottom, light, dark)) g.FillPath(fill, path);
+        using (var edge = new Pen(Color.FromArgb(255, 17, 21, 28), 3) { LineJoin = LineJoin.Round })
+            g.DrawPath(edge, path);
     }
-    static void Bat(Graphics g, int frame)
+
+    static void Wizard(string root, string images)
     {
-        float lift = (float)Math.Sin(frame * Math.PI / 2) * 27;
-        Oval(g, Color.FromArgb(45, 0, 0, 0), 76,210,106,14);
-        using (var wing = new GraphicsPath())
+        using (var original = new Bitmap(Path.Combine(root,"Artwork","wizard-motion-master.png")))
         {
-            wing.AddBezier(122,112,89,55,48,70+lift,15,67+lift);
-            wing.AddBezier(15,67+lift,25,111,20,147,32,175);
-            wing.AddBezier(32,175,54,143,69,144,82,165);
-            wing.AddBezier(82,165,94,141,108,148,124,159);
-            wing.CloseFigure();
-            using (var fill = new LinearGradientBrush(new Point(40,70),new Point(120,170), Color.FromArgb(123,93,145),Color.FromArgb(42,34,65))) g.FillPath(fill,wing);
-            using (var outline = new Pen(Color.FromArgb(33,24,44),4)) g.DrawPath(outline,wing);
-            using (var bones = new Pen(Color.FromArgb(150,116,158),3)) { g.DrawLine(bones,120,119,16,68+lift); g.DrawLine(bones,120,119,32,172); g.DrawLine(bones,120,119,82,162); }
-            using (var mirror = new Matrix(-1,0,0,1,256,0))
+            if(original.Width!=1983 || original.Height!=793)
+                throw new InvalidOperationException("Unexpected wizard keyframe sheet size.");
+            var frames=new Bitmap[4];
+            for(int f=0;f<4;f++)
             {
-                wing.Transform(mirror);
-                using (var fill = new LinearGradientBrush(new Point(136,70),new Point(225,170),Color.FromArgb(115,81,135),Color.FromArgb(42,34,65))) g.FillPath(fill,wing);
-                using (var outline = new Pen(Color.FromArgb(33,24,44),4)) g.DrawPath(outline,wing);
+                int left=(int)Math.Round(f*original.Width/4.0);
+                int right=(int)Math.Round((f+1)*original.Width/4.0);
+                frames[f]=Canvas(256,256);
+                using(var g=Painter(frames[f]))
+                {
+                    g.InterpolationMode=InterpolationMode.HighQualityBicubic;
+                    g.DrawImage(original,new Rectangle(8,8,240,240),
+                        new Rectangle(left,125,right-left,right-left),GraphicsUnit.Pixel);
+                }
             }
+            SaveAnimatedSheet(frames,Path.Combine(images,"wizard_spritesheet.png"),4);
         }
-        Shape(g, Color.FromArgb(71,51,85),P(107,108),P(100,59),P(126,86),P(145,62),P(151,115));
-        Oval(g,Color.FromArgb(77,59,91),105,94,47,78);
-        Oval(g,Color.FromArgb(128,99,140),113,132,31,29);
-        Oval(g,Color.FromArgb(246,199,97),110,112,14,12);
-        Oval(g,Color.FromArgb(246,199,97),135,112,14,12);
-        Oval(g,Color.FromArgb(29,20,39),117,114,4,8);
-        Oval(g,Color.FromArgb(29,20,39),137,114,4,8);
-        Shape(g,Color.FromArgb(231,220,201),P(117,134),P(121,145),P(125,134));
-        Shape(g,Color.FromArgb(231,220,201),P(132,134),P(136,145),P(140,134));
+    }
+    static Bitmap EnemyFrame(Bitmap master, int row, int column, int tint)
+    {
+        int[] rows={0,340,640,945,1254};
+        int left=(int)Math.Round(column*master.Width/4.0);
+        int right=(int)Math.Round((column+1)*master.Width/4.0);
+        int width=right-left, height=rows[row+1]-rows[row];
+        using(var cut=Canvas(width,height))
+        {
+            for(int y=0;y<height;y++) for(int x=0;x<width;x++)
+            {
+                var c=master.GetPixel(left+x,rows[row]+y);
+                if(c.A<=8) continue;
+                if(tint>=0 && c.B>c.R*1.2 && c.B>c.G*1.1)
+                {
+                    double light=c.R*.2+c.G*.3+c.B*.5;
+                    double r=tint==0 ? 1.3 : tint==1 ? 1.1 : 1.8;
+                    double g=tint==0 ? 1.5 : tint==1 ? .65 : .85;
+                    double b=tint==0 ? 1.65 : tint==1 ? 1.5 : .40;
+                    c=Color.FromArgb(c.A,Math.Clamp((int)(light*r),0,255),
+                        Math.Clamp((int)(light*g),0,255),Math.Clamp((int)(light*b),0,255));
+                }
+                cut.SetPixel(x,y,c);
+            }
+            KeepLargestComponent(cut);
+            var result=Canvas(256,256);
+            using(var g=Painter(result))
+            {
+                g.InterpolationMode=InterpolationMode.HighQualityBicubic;
+                float scale=228f/Math.Max(width,height);
+                g.DrawImage(cut,(256-width*scale)/2,(256-height*scale)/2,width*scale,height*scale);
+            }
+            return result;
+        }
+    }
+    static void KeepLargestComponent(Bitmap image)
+    {
+        int width=image.Width, height=image.Height;
+        var labels=new int[width*height];
+        var queue=new int[width*height];
+        int largest=0, largestCount=0, label=0;
+        for(int y=0;y<height;y++) for(int x=0;x<width;x++)
+        {
+            int start=y*width+x;
+            if(labels[start]!=0 || image.GetPixel(x,y).A<=8) continue;
+            int head=0, tail=0; label++; labels[start]=label; queue[tail++]=start;
+            while(head<tail)
+            {
+                int current=queue[head++], cx=current%width, cy=current/width;
+                for(int dy=-1;dy<=1;dy++) for(int dx=-1;dx<=1;dx++)
+                {
+                    int nx=cx+dx, ny=cy+dy;
+                    if(nx<0 || nx>=width || ny<0 || ny>=height) continue;
+                    int next=ny*width+nx;
+                    if(labels[next]!=0 || image.GetPixel(nx,ny).A<=8) continue;
+                    labels[next]=label; queue[tail++]=next;
+                }
+            }
+            if(tail>largestCount) { largestCount=tail; largest=label; }
+        }
+        if(largestCount==0) throw new InvalidOperationException("Enemy artwork crop is empty.");
+        for(int y=0;y<height;y++) for(int x=0;x<width;x++)
+            if(labels[y*width+x]!=largest) image.SetPixel(x,y,Color.Transparent);
+    }
+    static void EnemySheet(Bitmap master, int row, string path, int tint)
+    {
+        var frames=new Bitmap[4];
+        for(int i=0;i<4;i++) frames[i]=EnemyFrame(master,row,i,tint);
+        SaveAnimatedSheet(frames,path,row);
+    }
+    static void SaveAnimatedSheet(Bitmap[] frames, string path, int kind)
+    {
+        using(var sheet=Canvas(2048,512))
+        {
+            for(int f=0;f<16;f++)
+            {
+                var pose=frames[f/4];
+                double phase=f*Math.PI*2/16;
+                for(int y=0;y<256;y++) for(int x=0;x<256;x++)
+                {
+                    double dx=0, dy=0;
+                    if(kind==1)
+                        dy=4*Math.Sin(phase)*Math.Clamp((Math.Abs(x-128)-24)/90.0,0,1);
+                    else if(kind==2)
+                        dx=4*Math.Sin(phase-y*.025)*Math.Clamp((y-130)/90.0,0,1);
+                    else if(kind==4 && x>80)
+                        dx=3*Math.Sin(phase-y*.02)*Math.Clamp((y-145)/85.0,0,1);
+                    else if(kind==0)
+                        dx=2*Math.Sin(phase)*Math.Clamp((y-130)/90.0,0,1);
+                    else if(kind==3)
+                        dy=3*Math.Sin(phase)*Math.Clamp((Math.Abs(x-128)-35)/70.0,0,1);
+                    var c=Sample(pose,x-dx,y-dy);
+                    if(c.A>0) sheet.SetPixel((f%8)*256+x,(f/8)*256+y,c);
+                }
+            }
+            sheet.Save(path,ImageFormat.Png);
+        }
+        foreach(var frame in frames) frame.Dispose();
+    }
+    static Color Sample(Bitmap image, double x, double y)
+    {
+        int x0=(int)Math.Floor(x), y0=(int)Math.Floor(y);
+        double fx=x-x0, fy=y-y0, alpha=0, red=0, green=0, blue=0;
+        for(int iy=0;iy<=1;iy++) for(int ix=0;ix<=1;ix++)
+        {
+            int sx=x0+ix, sy=y0+iy;
+            if(sx<0 || sx>=image.Width || sy<0 || sy>=image.Height) continue;
+            var c=image.GetPixel(sx,sy);
+            double weight=(ix==0?1-fx:fx)*(iy==0?1-fy:fy)*c.A;
+            alpha+=weight; red+=weight*c.R; green+=weight*c.G; blue+=weight*c.B;
+        }
+        if(alpha<1) return Color.Transparent;
+        return Color.FromArgb((int)Math.Round(alpha), (int)Math.Round(red/alpha),
+            (int)Math.Round(green/alpha), (int)Math.Round(blue/alpha));
     }
     static void Fire(string images)
     {
@@ -182,22 +262,23 @@ public static class LostCreatureArtwork
             glow.Save(Path.Combine(images,"fire_glow.png"),ImageFormat.Png);
         }
     }
-    public static void Render(string root)
+    public static void Render(string root, bool creaturesOnly, bool charactersOnly)
     {
         string images=Path.Combine(root,"Content","Assets","Images");
+        using(var master=new Bitmap(Path.Combine(root,"Artwork","enemies-animation-master.png")))
+        {
+            if(master.Width!=1254 || master.Height!=1254)
+                throw new InvalidOperationException("Unexpected creature keyframe sheet size.");
+            EnemySheet(master,0,Path.Combine(images,"zombie_spritesheet.png"),-1);
+            EnemySheet(master,1,Path.Combine(images,"bat_spritesheet.png"),-1);
+            for(int kind=0;kind<3;kind++)
+                EnemySheet(master,2,Path.Combine(images,"ghost"+(kind+1)+"_spritesheet.png"),kind);
+            EnemySheet(master,3,Path.Combine(images,"boss_guardian.png"),-1);
+        }
+        if(!creaturesOnly) Wizard(root,images);
+        if(creaturesOnly || charactersOnly) return;
         foreach(string floor in new[]{"path","path2","path3","path4","path5","path_finish"})
             RepairFloor(Path.Combine(images,"Scenery",floor+".png"));
-        foreach(bool bat in new[]{false,true})
-            using(var sheet=Canvas(1024,256))
-            {
-                using(var g=Painter(sheet)) for(int f=0;f<4;f++)
-                {
-                    var state=g.Save(); g.TranslateTransform(f*256,0);
-                    if(bat) Bat(g,f); else Zombie(g,f);
-                    g.Restore(state);
-                }
-                sheet.Save(Path.Combine(images,bat?"bat_spritesheet.png":"zombie_spritesheet.png"),ImageFormat.Png);
-            }
         using(var spirit=Canvas(128,128))
         {
             using(var g=Painter(spirit))
@@ -245,4 +326,4 @@ public static class LostCreatureArtwork
     }
 }
 '@
-[LostCreatureArtwork]::Render((Split-Path $PSScriptRoot))
+[LostCreatureArtwork]::Render((Split-Path $PSScriptRoot), $CreaturesOnly.IsPresent, $CharactersOnly.IsPresent)

@@ -76,6 +76,7 @@ public class Game1 : Game
     /// </summary>
     protected override void UnloadContent()
     {
+        (_propertyBag?.Screen as System.IDisposable)?.Dispose();
         _propertyBag?.GameSound.Dispose();
         _propertyBag?.Content.UiPixel.Dispose();
     }

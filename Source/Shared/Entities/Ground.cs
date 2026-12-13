@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Lost.Shared.Helper;
 using Lost.Shared.Level;
@@ -12,6 +13,7 @@ public class Ground : BaseEntity
     private Texture2D _textureFinish;
     private Texture2D _textureVisited;
     private LevelType _levelType;
+    private float _visualAge;
 
     /// <summary>
     /// Prepares the level's floor textures and tile bounds.
@@ -79,18 +81,35 @@ public class Ground : BaseEntity
             var mc = Maze.Cells[CellsToDraw[i].X / Maze.DefaultHorizontalCellSize, CellsToDraw[i].Y / Maze.DefaultVerticalCellSize];
             if (mc.X == Maze.End.X && mc.Y == Maze.End.Y)
             {
-                PropertyBag.SpriteBatch.Draw(_textureFinish, CellsToDraw[i], Color.White);
+                var tile = CellsToDraw[i];
+                PropertyBag.SpriteBatch.Draw(_textureFinish, tile, Color.White);
+                var pulse = .26f + .08f * (float)Math.Sin(_visualAge * 2.4f);
+                var glow = new Rectangle(tile.X + tile.Width / 8, tile.Y + tile.Height / 8,
+                    tile.Width * 3 / 4, tile.Height * 3 / 4);
+                PropertyBag.SpriteBatch.Draw(PropertyBag.Content.FireGlow, glow, Color.LimeGreen * pulse);
             }
             else
             {
-                //PropertyBag.SpriteBatch.Draw(mc.IsVisited && PropertyBag.UserData.HasTrace ? _textureVisited : Texture, CellsToDraw[i], Color.White);
                 PropertyBag.SpriteBatch.Draw(Texture, CellsToDraw[i], Color.White);
                 if (mc.IsVisited && PropertyBag.UserData.HasTrace)
                 {
-                    PropertyBag.SpriteBatch.Draw(_textureVisited, CellsToDraw[i], Color.White);
+                    PropertyBag.SpriteBatch.Draw(_textureVisited, TraceBounds(CellsToDraw[i]), Color.White);
                 }
             }
         }
+    }
+
+    /// <summary>
+    /// Centers a half-sized visited-path marker within a floor tile.
+    /// </summary>
+    /// <param name="tile">The bounds of the floor tile.</param>
+    /// <returns>The bounds used to draw its visited-path marker.</returns>
+    public static Rectangle TraceBounds(Rectangle tile)
+    {
+        var width = tile.Width / 2;
+        var height = tile.Height / 2;
+        return new Rectangle(tile.X + (tile.Width - width) / 2,
+            tile.Y + (tile.Height - height) / 2, width, height);
     }
 
     /// <summary>
@@ -99,6 +118,7 @@ public class Ground : BaseEntity
     /// <param name="gametime">Timing information for the current frame.</param>
     public void Update(GameTime gametime)
     {
+        _visualAge += (float)gametime.ElapsedGameTime.TotalSeconds;
         UpdateCellsToDraw();
     }
 

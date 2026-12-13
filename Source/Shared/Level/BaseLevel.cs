@@ -20,8 +20,9 @@ public class BaseLevel
     private readonly SpriteFont _font;
     private bool _isFireButtonTouched;
     private bool _isJumpButtonTouched;
-    private float _fireRepeatSeconds;
     private RectangleArrayHelper _rHelper;
+    private HauntedCache _hauntedCache;
+    private Direction _bossMovement;
 
     /// <summary>
     /// Stores the shared game state used by a level.
@@ -55,6 +56,16 @@ public class BaseLevel
     public JumpState Jump => Wizard.Jump;
     public MovementCurse Curse => Wizard.Curse;
     public FireballBoost FireBoost => Wizard.FireBoost;
+    public Haunting Haunting { get; private set; }
+    public bool IsEscaping { get; private set; }
+    public float EscapeSeconds { get; private set; }
+    public bool HasCache => _hauntedCache != null;
+    public BossBattle Boss { get; private set; }
+    public bool CacheOpened => _hauntedCache != null && _hauntedCache.State.HasOpened;
+    public RunCoins RunCoins { get; private set; } = new RunCoins();
+    public string CacheHint => _hauntedCache?.GetHint(Wizard.Cell.Center);
+    public float DangerIntensity => Math.Max(Ghosts.DangerProximity,
+        Timer.GetTime().TotalSeconds <= 30 ? 0.3f : 0f);
     public string ExitBearing
     {
         get
@@ -75,6 +86,8 @@ public class BaseLevel
 
     protected virtual void Initialize()
     {
+        PropertyBag.RunCoins = RunCoins;
+        Haunting = new Haunting(LevelType);
         DarknessTimer = new LevelTimer(0);
         _rHelper = new RectangleArrayHelper(Maze.DefaultHorizontalCellSize, Maze.DefaultVerticalCellSize, Maze.HorizontalCells, Maze.VerticalCells);
         Point Tile(Rectangle cell) => new Point(cell.X / Maze.DefaultHorizontalCellSize,
@@ -85,7 +98,17 @@ public class BaseLevel
         LevelItemCollection.Items.Add(new UnlimitedFirePickup(PropertyBag, Maze, boostCell));
         occupied.Add(boostCell);
         Ghosts.AddCreatures(occupied, Timer);
-        LostLights = new LostLightQuest(Maze, occupied.Concat(Ghosts.Items.Select(ghost => Tile(ghost.Cell))));
+        occupied.AddRange(Ghosts.Items.Select(ghost => Tile(ghost.Cell)));
+        if (LevelType != LevelType.Level1)
+        {
+            var cacheCell = EncounterPlacement.FindCell(Maze, occupied, 32);
+            var guardianCell = EncounterPlacement.FindGuardianCell(Maze, occupied, cacheCell);
+            _hauntedCache = new HauntedCache(PropertyBag, Maze, Timer, cacheCell, guardianCell);
+            Lighting.HauntedCache = _hauntedCache;
+            occupied.Add(cacheCell);
+            occupied.Add(guardianCell);
+        }
+        LostLights = new LostLightQuest(Maze, occupied);
     }
 
     /// <summary>
@@ -94,6 +117,11 @@ public class BaseLevel
     /// <param name="gameTime">Timing information for the current frame.</param>
     public void Draw(GameTime gameTime)
     {
+        if (Boss != null)
+        {
+            BossArena.Draw(PropertyBag, Boss, LevelType, Wizard.HitReaction);
+            return;
+        }
         // We need to initialize this stuff in this way for lighting effects by rendering 2 render targets
         PropertyBag.GraphicsDevice.SetRenderTarget(PropertyBag.MainRenderTarget);
         PropertyBag.GraphicsDevice.Clear(Color.Black);
@@ -103,17 +131,32 @@ public class BaseLevel
 
         Ground.Draw();
         LevelItemCollection.Draw();
+        _hauntedCache?.Draw();
         LostLights.Draw(PropertyBag, Maze);
 
-        Wizard.Draw(gameTime);
+        Wizard.DrawShadow();
         Ghosts.Draw();
         Tree.Draw();
+        Ghosts.DrawBanishment();
+        if (Wizard.Jump.IsAirborne && Ghosts.DodgeSeconds > 0)
+        {
+            var glow = Wizard.Jump.VisualBounds(CharacterVisuals.Bounds(Wizard.Cell));
+            glow.Inflate(28, 28);
+            PropertyBag.SpriteBatch.Draw(PropertyBag.Content.FireGlow, glow,
+                Color.Turquoise * (.24f * Ghosts.DodgeSeconds / .8f));
+        }
+        Wizard.Draw(gameTime);
         Wizard.DrawFire(gameTime);
         Fog.Draw();
+        _hauntedCache?.DrawWarningRune();
 
         if (IsLevelDark)
         {
             DrawDarkness();
+            if (Wizard.HitReaction.IsActive)
+            {
+                Wizard.Draw(gameTime);
+            }
         }
 
         PropertyBag.SpriteBatch.End();
@@ -146,10 +189,62 @@ public class BaseLevel
     /// <param name="gameTime">Timing information for the current frame.</param>
     public void Update(GameTime gameTime)
     {
+        var elapsed = (float)gameTime.ElapsedGameTime.TotalSeconds;
+        if (IsEscaping)
+        {
+            Boss?.Update(elapsed, Direction.None);
+            Wizard.HitReaction.Update(elapsed);
+            EscapeSeconds = Math.Max(0, EscapeSeconds - elapsed);
+            if (EscapeSeconds == 0)
+            {
+                PropertyBag.CurrentLevel = this;
+                PropertyBag.ScreenType = ScreenType.LevelCompleted;
+            }
+            return;
+        }
+        if (Boss != null)
+        {
+            Wizard.HitReaction.Update(elapsed);
+            var oldRunes = Boss.RunesCollected;
+            var oldHits = Boss.HitsLanded;
+            var oldHitsTaken = Boss.HitsTaken;
+            var oldHearts = Boss.HeartsCollected;
+            Boss.Update(elapsed, _bossMovement);
+            if (Boss.RunesCollected != oldRunes || Boss.HeartsCollected != oldHearts)
+            {
+                PropertyBag.GameSound.PlayItem1();
+            }
+            if (Boss.HitsLanded != oldHits)
+            {
+                PropertyBag.GameSound.PlayRelicAwakening();
+            }
+            if (Boss.HitsTaken != oldHitsTaken)
+            {
+                Wizard.HitReaction.Trigger(Boss.PlayerHitDirection);
+                PropertyBag.GameSound.PlayBossRoar();
+                PropertyBag.Haptics.Play(HapticEvent.GhostContact);
+            }
+            PropertyBag.GameSound.UpdateMood(gameTime, 1f);
+            if (Boss.Result != BossBattleResult.Active)
+            {
+                HasCompleted = Boss.Result == BossBattleResult.Victory;
+                CompletedTime = TotalTime.Subtract(Timer.GetTime());
+                if (HasCompleted)
+                {
+                    PropertyBag.GameSound.PlayLevelCompleted();
+                }
+                EndRun();
+                IsEscaping = true;
+                EscapeSeconds = 2f;
+            }
+            return;
+        }
+        Haunting.Update(elapsed);
         FireHintSeconds = Math.Max(0, FireHintSeconds - (float)gameTime.ElapsedGameTime.TotalSeconds);
         Wizard.Update(gameTime);
         LostLights.Update(PropertyBag, Maze, gameTime, Wizard.Curse);
         LevelItemCollection.Update(Wizard, Timer, Ghosts, gameTime);
+        _hauntedCache?.Update(gameTime, Wizard, Ghosts);
         if (FireBoost.IsActive)
         {
             FireHintSeconds = 0;
@@ -165,37 +260,66 @@ public class BaseLevel
         Tree.Update(gameTime);
         Fog.Update(gameTime);
         Lighting.Update();
-        PropertyBag.GameSound.UpdateMood(gameTime, Ghosts.NearbyWarning != null);
+        PropertyBag.GameSound.UpdateMood(gameTime, DangerIntensity);
 
         HandleFinish();
     }
 
     private void HandleFinish()
     {
-        var gs = PropertyBag.GameSound;
         var mcr = new Rectangle(Maze.End.X * Maze.DefaultHorizontalCellSize, Maze.End.Y * Maze.DefaultVerticalCellSize, Maze.DefaultHorizontalCellSize, Maze.DefaultVerticalCellSize);
-        HasCompleted = mcr.Contains(Wizard.Cell.Center);
-
-        if (!HasCompleted)
+        if (!mcr.Contains(Wizard.Cell.Center))
         {
             return;
         }
 
-        PropertyBag.GameSound.PlayLevelCompleted();
-        gs.StopWalk();
-        CompletedTime = TotalTime.Subtract(Timer.GetTime());
-        PropertyBag.CurrentLevel = this;
-        PropertyBag.ScreenType = ScreenType.LevelCompleted;
+        EndRun();
+        if (Timer.TimeUp)
+        {
+            return;
+        }
+        var health = 4 + Math.Min(2, Math.Max(0, ((int)LevelType - 1) / 3));
+        Boss = new BossBattle(health, PropertyBag.UserData.Speed * 60f, Wizard.Jump,
+            Math.Clamp((int)LevelType, 1, 10));
+        Wizard.HitReaction.Reset();
+        PropertyBag.SetCameraPositionToDefault();
+        _isFireButtonTouched = false;
+        _isJumpButtonTouched = false;
+        PropertyBag.GameSound.PlayBossRoar();
+    }
+
+    /// <summary>Restarts a defeated guardian while preserving the maze's completed progress.</summary>
+    public void RetryBoss()
+    {
+        if (Boss == null || Boss.Result != BossBattleResult.Defeat)
+        {
+            throw new InvalidOperationException("There is no defeated guardian to retry.");
+        }
+        if (PropertyBag.RunCoins != null)
+        {
+            throw new InvalidOperationException("The previous run's coins must be settled before retrying.");
+        }
+
+        Boss = Boss.Retry();
+        RunCoins = new RunCoins();
+        PropertyBag.RunCoins = RunCoins;
+        IsEscaping = false;
+        EscapeSeconds = 0;
+        _bossMovement = Direction.None;
+        _isFireButtonTouched = false;
+        _isJumpButtonTouched = false;
+        Wizard.HitReaction.Reset();
+        PropertyBag.GameSound.Play(LevelType);
+        PropertyBag.GameSound.PlayBossRoar();
     }
 
     /// <summary>
-    /// Ends the run when time expires and opens its results, recording whether the exit was reached.
+    /// Ends the run as a failure when time expires and opens its results.
     /// </summary>
     public void HandleTimeUp()
     {
         var gs = PropertyBag.GameSound;
-        var mcr = new Rectangle(Maze.End.X * Maze.DefaultHorizontalCellSize, Maze.End.Y * Maze.DefaultVerticalCellSize, Maze.DefaultHorizontalCellSize, Maze.DefaultVerticalCellSize);
-        HasCompleted = mcr.Contains(Wizard.Cell.Center);
+        HasCompleted = false;
 
         gs.StopWalk();
         CompletedTime = TotalTime.Subtract(Timer.GetTime());
@@ -216,11 +340,13 @@ public class BaseLevel
     /// Handles movement, firing and jumping from keyboard and touch controls.
     /// </summary>
     /// <param name="control">The movement and ability controls for the current wizard.</param>
-    /// <param name="time">Timing information for the current frame.</param>
-    public void HandleGameController(GameControl control, GameTime time)
+    public void HandleGameController(GameControl control)
     {
-        var elapsed = (float)time.ElapsedGameTime.TotalSeconds;
-        _fireRepeatSeconds = Math.Max(0, _fireRepeatSeconds - elapsed);
+        if (Boss != null)
+        {
+            HandleBossController(control);
+            return;
+        }
         var currentCell = _rHelper.GetRectanglesInViewPort(PropertyBag.Camera2D.Position, Maze.PathCells).FirstOrDefault(a => a.Contains(PropertyBag.Camera2D.Position));
         var touches = TouchPanel.GetState();
         control.UpdateJoystick(touches);
@@ -238,7 +364,7 @@ public class BaseLevel
                 direction = keyboardDirection;
             }
 
-            fireTouched = KeyboardControls.Fire(keyboard);
+            fireTouched = control.ReadKeyboardFire(keyboard);
             jumpTouched = KeyboardControls.Jump(keyboard);
         }
 #endif
@@ -270,7 +396,7 @@ public class BaseLevel
             Fog.Direction = Direction.None;
         }
 
-        if (fireTouched && (!_isFireButtonTouched || (FireBoost.IsActive && _fireRepeatSeconds <= 0)))
+        if (fireTouched && (!_isFireButtonTouched || FireBoost.IsActive))
         {
             HandleFire();
         }
@@ -287,6 +413,59 @@ public class BaseLevel
         Maze.UpdateVisitedCells(PropertyBag.Camera2D, currentCell);
     }
 
+    private void HandleBossController(GameControl control)
+    {
+        var touches = TouchPanel.GetState();
+        control.UpdateJoystick(touches);
+        var direction = control.MovementDirection;
+        var fireTouched = false;
+        var jumpTouched = false;
+#if !ANDROID && !IOS
+        if (PropertyBag.Game.IsActive)
+        {
+            var keyboard = Keyboard.GetState();
+            var keyboardDirection = KeyboardControls.Movement(keyboard);
+            if (keyboardDirection != Direction.None)
+            {
+                direction = keyboardDirection;
+            }
+            fireTouched = control.ReadKeyboardFire(keyboard);
+            jumpTouched = KeyboardControls.Jump(keyboard);
+        }
+#endif
+        foreach (var touch in touches)
+        {
+            if (touch.State != TouchLocationState.Pressed && touch.State != TouchLocationState.Moved)
+            {
+                continue;
+            }
+            var position = PropertyBag.ResolutionIndependentRenderer.ScaleMouseToScreenCoordinates(touch.Position);
+            if (!control.IsJoystickTouch(touch.Id) && control.FireButtonRectangle.Contains(position))
+            {
+                fireTouched = true;
+            }
+            if (!control.IsJoystickTouch(touch.Id) && control.JumpButtonRectangle.Contains(position))
+            {
+                jumpTouched = true;
+            }
+        }
+        _bossMovement = direction;
+        Boss.Face(direction);
+        if (fireTouched && !_isFireButtonTouched && Boss.TryFire())
+        {
+            PropertyBag.GameSound.PlayFireItem();
+            PropertyBag.Haptics.Play(HapticEvent.Fire);
+        }
+        if (jumpTouched && !_isJumpButtonTouched && Boss.Jump.TryStart())
+        {
+            PropertyBag.Haptics.Play(HapticEvent.Control);
+        }
+        _isFireButtonTouched = fireTouched;
+        _isJumpButtonTouched = jumpTouched;
+        control.FireButton = fireTouched ? PropertyBag.Content.FireControlPressed : PropertyBag.Content.FireControl;
+        control.EncounterFireballs = Boss.Ammo;
+    }
+
     private void HandleFire()
     {
         if (!FireBoost.IsActive && PropertyBag.UserData.OwnedFlames <= 0)
@@ -295,10 +474,8 @@ public class BaseLevel
             PropertyBag.Haptics.Play(HapticEvent.Control);
             return;
         }
-        if (Wizard.Direction != Direction.None)
+        if (Wizard.Direction != Direction.None && Wizard.Fire(Wizard.Direction, Ghosts))
         {
-            Wizard.Fire(Wizard.Direction, Ghosts);
-            _fireRepeatSeconds = .18f;
             PropertyBag.Haptics.Play(HapticEvent.Fire);
         }
     }

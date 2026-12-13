@@ -105,6 +105,7 @@ public class GamePropertyBag
     public Content Content { get; private set; }
     private LevelType LevelType { get; set; }
     public BaseLevel CurrentLevel { get; set; }
+    public RunCoins RunCoins { get; set; }
 
     public ScreenType ScreenType
     {
@@ -124,6 +125,7 @@ public class GamePropertyBag
     /// </summary>
     private void SetScreen()
     {
+        (Screen as System.IDisposable)?.Dispose();
         //Camera2D.Position = new Vector2(GraphicsDevice.Viewport.Width/2, GraphicsDevice.Viewport.Height/2);
         //SetResolutionIndependence();
         SetCameraPositionToDefault();
@@ -157,6 +159,9 @@ public class GamePropertyBag
             case ScreenType.Tutorial:
                 Screen = new TutorialScreen(this);
                 break;
+            case ScreenType.Endgame:
+                Screen = new EndgameScreen(this);
+                break;
         }
     }
 
@@ -168,6 +173,19 @@ public class GamePropertyBag
     {
         LevelType = level;
         ScreenType = ScreenType.Game;
+    }
+
+    /// <summary>Returns from the results screen to the defeated guardian encounter.</summary>
+    public void RetryBoss()
+    {
+        if (CurrentLevel == null)
+        {
+            throw new System.InvalidOperationException("There is no level to retry.");
+        }
+        CurrentLevel.RetryBoss();
+        _screenType = ScreenType.Game;
+        SetCameraPositionToDefault();
+        Screen = new GameScreen(this, CurrentLevel);
     }
 
     /// <summary>

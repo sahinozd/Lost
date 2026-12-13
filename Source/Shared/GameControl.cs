@@ -2,6 +2,7 @@ using Lost.Shared.Entities;
 using Lost.Shared.Helper;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Microsoft.Xna.Framework.Input;
 using Microsoft.Xna.Framework.Input.Touch;
 
 namespace Lost.Shared;
@@ -11,6 +12,7 @@ public class GameControl : BaseEntity
     private readonly VirtualJoystick _joystick = new VirtualJoystick();
     private readonly JumpState _jump;
     private readonly FireballBoost _fireBoost;
+    private readonly KeyboardFireInput _keyboardFire = new KeyboardFireInput();
 
     /// <summary>
     /// Prepares the movement, fire and jump controls using the wizard's ability state.
@@ -33,6 +35,8 @@ public class GameControl : BaseEntity
     public Rectangle FireButtonRectangle { get; set; }
     public Rectangle JumpButtonRectangle { get; private set; }
     public Direction MovementDirection => _joystick.Direction;
+    public int? EncounterFireballs { get; set; }
+    public bool ReadKeyboardFire(KeyboardState keyboard) => _keyboardFire.Update(keyboard);
     private Rectangle FireButtonDrawRectangle { get; set; }
 
     /// <summary>
@@ -111,8 +115,8 @@ public class GameControl : BaseEntity
             Color.White * 0.85f);
 #endif
         var practice = PropertyBag.ScreenType == Screens.ScreenType.Tutorial;
-        var count = PropertyBag.UserData.OwnedFlames;
-        var boosted = _fireBoost != null && _fireBoost.IsActive;
+        var count = EncounterFireballs ?? PropertyBag.UserData.OwnedFlames;
+        var boosted = !EncounterFireballs.HasValue && _fireBoost != null && _fireBoost.IsActive;
         PropertyBag.SpriteBatch.Draw(FireButton, FireButtonDrawRectangle, Color.White * (practice || boosted || count > 0 ? 0.95f : 0.55f));
         var badge = new Rectangle(FireButtonDrawRectangle.X + 12, FireButtonDrawRectangle.Bottom - 42,
             FireButtonDrawRectangle.Width - 24, 42);

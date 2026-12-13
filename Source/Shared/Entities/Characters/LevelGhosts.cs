@@ -14,10 +14,14 @@ public class LevelGhosts
     private readonly Maze _maze;
     private float _warningCooldown;
     public string NearbyWarning { get; private set; }
+    public float DangerProximity { get; private set; }
     private readonly HashSet<BaseGhost> _banished = new HashSet<BaseGhost>();
     public BanishmentStreak Streak { get; } = new BanishmentStreak();
     public string CombatMessage { get; private set; }
     public float CombatMessageSeconds { get; private set; }
+    public float DodgeSeconds { get; private set; }
+    private Point _banishmentPosition;
+    private float _banishmentSeconds;
 
     /// <summary>
     /// Rewards a creature's banishment once and updates the chain and reward message.
@@ -31,12 +35,19 @@ public class LevelGhosts
         }
 
         var reward = Streak.Register();
+        _banishmentPosition = ghost.Cell.Center;
+        _banishmentSeconds = 1f;
         var data = _gamePropertyBag.UserData;
-        data.Coins += reward;
+        _gamePropertyBag.RunCoins.Earn(reward);
+        if (Streak.MagicAwarded)
+        {
+            data.OwnedFlames++;
+        }
         _gamePropertyBag.UserData = data;
         var name = ghost is MazeCreature creature ? creature.Name : "Ghost";
         CombatMessage = Streak.Count == 1 ? $"{name} banished! +{reward} coins"
-            : $"Banish chain x{Streak.Count}! +{reward} coins";
+            : $"Banish chain x{Streak.Count}! +{reward} coins" +
+                (Streak.MagicAwarded ? " / +1 fireball!" : "");
         CombatMessageSeconds = 3f;
         _gamePropertyBag.GameSound.PlayGhostDisappear();
     }
@@ -181,7 +192,7 @@ public class LevelGhosts
         Items = new List<BaseGhost>
         {
             new WhiteGhost(_gamePropertyBag, _maze, 39, 1),
-            new OrangeGhost(_gamePropertyBag, _maze, 1, 31),
+            new OrangeGhost(_gamePropertyBag, _maze, 1, 27),
             new OrangeGhost(_gamePropertyBag, _maze, 26, 9),
             new PurpleGhost(_gamePropertyBag, _maze, 3, 1)
         };
@@ -193,7 +204,7 @@ public class LevelGhosts
             new WhiteGhost(_gamePropertyBag, _maze, 7, 3),
             new WhiteGhost(_gamePropertyBag, _maze, 35, 3),
             new OrangeGhost(_gamePropertyBag, _maze, 10, 29),
-            new PurpleGhost(_gamePropertyBag, _maze, 27, 45)
+            new PurpleGhost(_gamePropertyBag, _maze, 27, 37)
         };
     }
     private void CreateLevel5Ghosts()
@@ -314,6 +325,34 @@ public class LevelGhosts
     }
 
     /// <summary>
+    /// Draws the brief burst left by the most recent banishment.
+    /// </summary>
+    public void DrawBanishment()
+    {
+        if (_banishmentSeconds <= 0)
+        {
+            return;
+        }
+        var batch = _gamePropertyBag.SpriteBatch;
+        var content = _gamePropertyBag.Content;
+        var progress = 1f - _banishmentSeconds;
+        var radius = 30f + 100f * progress;
+        var center = _banishmentPosition.ToVector2();
+        var glowSize = (int)(100 + 100 * progress);
+        batch.Draw(content.FireGlow, new Rectangle(_banishmentPosition.X - glowSize / 2,
+            _banishmentPosition.Y - glowSize / 2, glowSize, glowSize), Color.Orange * (_banishmentSeconds * .5f));
+        for (var i = 0; i < 10; i++)
+        {
+            var angle = MathHelper.TwoPi * i / 10f + progress;
+            var position = center + new Vector2((float)Math.Cos(angle), (float)Math.Sin(angle)) * radius;
+            var size = 10 + i % 3 * 3;
+            batch.Draw(content.PickupSparkle, new Rectangle((int)position.X - size / 2,
+                (int)position.Y - size / 2, size, size),
+                (i % 2 == 0 ? Color.Gold : Color.Turquoise) * _banishmentSeconds);
+        }
+    }
+
+    /// <summary>
     /// Updates the creatures, banishment chain and nearby creature warning.
     /// </summary>
     /// <param name="gameTime">Timing information for the current frame.</param>
@@ -324,6 +363,8 @@ public class LevelGhosts
         var elapsed = (float)gameTime.ElapsedGameTime.TotalSeconds;
         Streak.Update(elapsed);
         CombatMessageSeconds = Math.Max(0, CombatMessageSeconds - elapsed);
+        DodgeSeconds = Math.Max(0, DodgeSeconds - elapsed);
+        _banishmentSeconds = Math.Max(0, _banishmentSeconds - elapsed);
         for (var i = 0; i < Items.Count; i++)
         {
             if (Items[i].IsDead)
@@ -356,11 +397,20 @@ public class LevelGhosts
                 CombatMessageSeconds = 3f;
             }
         }
+        if (w.Jump.TryCelebrateDodge(w.Jump.IsAirborne && Items.Any(ghost => ghost.WouldTouchWizard(w))))
+        {
+            DodgeSeconds = .8f;
+            CombatMessage = "Close call! You jumped over a creature.";
+            CombatMessageSeconds = 2f;
+        }
         UpdateCellsToDraw();
         _warningCooldown = Math.Max(0, _warningCooldown - (float)gameTime.ElapsedGameTime.TotalSeconds);
         var nearest = Items.Where(g => !g.IsDead && !g.IsHit)
             .OrderBy(g => Vector2.DistanceSquared(g.Cell.Center.ToVector2(), w.Cell.Center.ToVector2()))
             .FirstOrDefault();
+        DangerProximity = nearest == null ? 0f : MathHelper.Clamp(1f -
+            Vector2.Distance(nearest.Cell.Center.ToVector2(), w.Cell.Center.ToVector2()) /
+            DangerRules.WarningRadius, 0f, 1f);
         if (nearest != null && DangerRules.IsNearby(nearest.Cell.Center, w.Cell.Center))
         {
             NearbyWarning = nearest is MazeCreature nearby
@@ -372,8 +422,8 @@ public class LevelGhosts
             if (_warningCooldown <= 0)
             {
                 var pan = MathHelper.Clamp((nearest.Cell.Center.X - w.Cell.Center.X) / DangerRules.WarningRadius, -1f, 1f);
-                _gamePropertyBag.GameSound.PlayGhostWarning(pan);
-                _warningCooldown = 6f;
+                _gamePropertyBag.GameSound.PlayCreatureWarning(nearest, pan);
+                _warningCooldown = 9f;
             }
         }
         else

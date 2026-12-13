@@ -36,22 +36,34 @@ Repository: [sahinozd/Lost](https://github.com/sahinozd/Lost)
 - **Nine handcrafted levels and random mazes** with darkness, treasure and
   timed escapes.
 - **Ghosts, mirror wraiths, zombies and cave bats.** Different creatures pursue,
-  penalize or confuse you; mirror wraiths briefly reverse movement.
+  penalize or confuse you; bats can turn away from fireballs and mirror wraiths
+  briefly reverse movement.
 - **Fireballs and dodge jumps.** Banish creatures, dissolve ordinary walls,
-  chain banishments for bonus coins, or jump to avoid new contact.
+  chain banishments for bonus coins and a fireball, or jump to avoid new contact. The wizard
+  rises above walls and creatures visually, with close-call feedback.
 - **An unlimited-fire potion** grants exactly 30 real-time seconds of free shots,
   without spending stored ammunition.
 - **Optional spirit rescues** reward exploration with fireballs, temporary
   path reveals, coins and an exit bearing.
+- **Cursed treasure caches** offer coins and ammunition, but awaken an ember-tinted
+  revenant after a visible warning. Leave the cache alone, or jump over it, to decline.
+- **More route choices in random mazes**, with a few looping corridors for escaping pursuers.
+- **Distinct places and fleeting apparitions**, from a forgotten graveyard to a
+  hollow chapel. The sightings are harmless and never block the maze.
+- **An escape celebration and discovery summary** show the spirits and cache found.
 - **Persistent upgrades and level progress**, an optional practice tutorial,
   and an illustrated Field Guide.
 - **A distinct soundtrack for each level**, with crossfades and a pursuit layer
-  that intensifies near ghosts.
+  that follows danger, driving percussion, unsettling harmonics, directional bells,
+  creaks and growls, and a restrained heartbeat. Drifting enemies, warm staff light and subtle
+  atmospheric motes add depth without hiding the paths or controls.
 - **Keyboard-first Windows menus** and touch controls with optional mobile haptics.
 
 There is deliberately no health bar: time, coins, darkness and movement curses
 provide the stakes. Back/Escape during a run ends that run and returns to Main;
-it is not a pause/resume action.
+it is not a pause/resume action. Coins earned during a run are banked only when
+you clear the level, and are forfeited on failure or leaving early. Fireballs
+earned during a run are kept.
 
 See [Development and Gameplay Notes](docs/DEVELOPMENT.md) for the detailed rules,
 reward values, creature behavior and artwork/audio generators.
@@ -80,9 +92,9 @@ fire remains press-to-shoot. The mouse is optional.
 | iOS | Host and solution provided; not yet built or tested on a Mac/device |
 | Windows Phone | Retired; not included |
 
-The latest local validation passed **88 automated tests**, with no compiler
-warnings/errors and no C# ReSharper errors/warnings in the Windows and Android
-inspection scopes. These are local results, not a hosted CI or release guarantee.
+Desktop and Android builds and automated gameplay tests are run locally; these
+are not a hosted CI or release guarantee. Device and listening checks are still
+needed for the latest atmosphere and sound changes.
 
 ## Getting Started
 

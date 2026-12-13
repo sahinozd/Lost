@@ -48,6 +48,12 @@ public class Content
     public Texture2D RescueSpirit { get; private set; }
     public Texture2D Zombie { get; private set; }
     public Texture2D Bat { get; private set; }
+    public Texture2D BossGuardian { get; private set; }
+    public Texture2D[] BossGuardians { get; private set; }
+    public Texture2D BossEffects { get; private set; }
+    public Texture2D BossHammer { get; private set; }
+    public Texture2D BossWeapons { get; private set; }
+    public Texture2D HeartPickup { get; private set; }
     public Texture2D AmbientSquare { get; set; }
     public Texture2D UiPixel { get; private set; }
     public Texture2D OrnatePanel { get; private set; }
@@ -72,6 +78,9 @@ public class Content
     public Texture2D JoystickKnob { get; set; }
 #endif
     public Texture2D MainScreen { get; set; }
+    public Texture2D HelpScreen { get; private set; }
+    public Texture2D TutorialScreen { get; private set; }
+    public Texture2D EscapedHeading { get; private set; }
     public Texture2D SettingsScreen { get; set; }
     public Texture2D UpgradesScreen { get; set; }
     public Texture2D LevelSelectionScreen { get; set; }
@@ -136,6 +145,11 @@ public class Content
     public SoundEffect NewRecordSound { get; set; }
     public SoundEffect ForestAmbientSound { get; set; }
     public SoundEffect GhostWarningSound { get; set; }
+    public SoundEffect RecordedBellSound { get; private set; }
+    public SoundEffect RecordedDoorSound { get; private set; }
+    public SoundEffect BeastGrowlSound { get; private set; }
+    public SoundEffect HeartbeatSound { get; private set; }
+    public SoundEffect HauntedRoomSound { get; private set; }
 
     /// <summary>
     /// Loads the level selection tile, or returns null for an unsupported level.
@@ -206,6 +220,17 @@ public class Content
         OrangeGhost = bag.ContentManager.Load<Texture2D>("Images\\ghost3_spritesheet");
         Zombie = bag.ContentManager.Load<Texture2D>("Images\\zombie_spritesheet");
         Bat = bag.ContentManager.Load<Texture2D>("Images\\bat_spritesheet");
+        BossGuardian = bag.ContentManager.Load<Texture2D>("Images\\boss_guardian_1");
+        BossGuardians = new Texture2D[10];
+        BossGuardians[0] = BossGuardian;
+        for (var i = 1; i < BossGuardians.Length; i++)
+        {
+            BossGuardians[i] = bag.ContentManager.Load<Texture2D>($"Images\\boss_guardian_{i + 1}");
+        }
+        BossEffects = bag.ContentManager.Load<Texture2D>("Images\\boss_effects");
+        BossHammer = bag.ContentManager.Load<Texture2D>("Images\\boss_hammer");
+        BossWeapons = bag.ContentManager.Load<Texture2D>("Images\\boss_weapons");
+        HeartPickup = bag.ContentManager.Load<Texture2D>("Images\\Items\\heart_pickup");
         FireGlow = bag.ContentManager.Load<Texture2D>("Images\\fire_glow");
         UnlimitedFire = bag.ContentManager.Load<Texture2D>("Images\\Items\\unlimited_fire");
         RescueSpirit = bag.ContentManager.Load<Texture2D>("Images\\Items\\rescue_spirit");
@@ -239,6 +264,9 @@ public class Content
         LightingEffect = bag.ContentManager.Load<Effect>("Effects\\lighting");
 
         MainScreen = bag.ContentManager.Load<Texture2D>("Images\\Screens\\Main");
+        HelpScreen = bag.ContentManager.Load<Texture2D>("Images\\Screens\\Help");
+        TutorialScreen = bag.ContentManager.Load<Texture2D>("Images\\Screens\\Tutorial");
+        EscapedHeading = bag.ContentManager.Load<Texture2D>("Images\\Screens\\Controls\\Escaped");
         SettingsScreen = bag.ContentManager.Load<Texture2D>("Images\\Screens\\Settings");
         UpgradesScreen = bag.ContentManager.Load<Texture2D>("Images\\Screens\\Upgrades");
         LevelSelectionScreen = bag.ContentManager.Load<Texture2D>("Images\\Screens\\Level");
@@ -315,6 +343,11 @@ public class Content
         TestSound = bag.ContentManager.Load<SoundEffect>("SoundEffects\\testSound");
         ForestAmbientSound = bag.ContentManager.Load<SoundEffect>("SoundEffects\\forest-ambient");
         GhostWarningSound = bag.ContentManager.Load<SoundEffect>("SoundEffects\\ghost-warning");
+        RecordedBellSound = bag.ContentManager.Load<SoundEffect>("SoundEffects\\cc0-bell");
+        RecordedDoorSound = bag.ContentManager.Load<SoundEffect>("SoundEffects\\cc0-door");
+        BeastGrowlSound = bag.ContentManager.Load<SoundEffect>("SoundEffects\\cc0-beast-growl");
+        HeartbeatSound = bag.ContentManager.Load<SoundEffect>("SoundEffects\\heartbeat");
+        HauntedRoomSound = bag.ContentManager.Load<SoundEffect>("SoundEffects\\cc0-dungeon");
 
 
         Stars0 = bag.ContentManager.Load<Texture2D>("Images\\Screens\\LevelButtons\\Stars_0");

@@ -1,3 +1,4 @@
+using Lost.Shared.Entities.Characters;
 using Lost.Shared.Level;
 using Lost.Shared.Storage;
 using Microsoft.Xna.Framework;
@@ -26,6 +27,8 @@ public class GameSound : System.IDisposable
     private UserData _userData;
     private SoundEffectInstance _walk;
     private SoundEffectInstance _forestAmbient;
+    private SoundEffectInstance _heartbeat;
+    private SoundEffectInstance _hauntedRoom;
     private MusicPlayback _currentMusic;
     private MusicPlayback _fadingMusic;
     private readonly System.Random _musicRandom = new System.Random();
@@ -81,14 +84,16 @@ public class GameSound : System.IDisposable
             _levelCompleted.Stop();
             _levelFailed.Stop();
             _forestAmbient.Stop();
+            _heartbeat.Stop();
+            _hauntedRoom.Stop();
             _currentMusic?.Pause();
             _fadingMusic?.Pause();
         }
         else
         {
-            if (_inLevel && _forestAmbient.State != SoundState.Playing)
+            if (_inLevel)
             {
-                _forestAmbient.Play();
+                PlayAmbience();
             }
 
             if (_musicRequested)
@@ -106,6 +111,8 @@ public class GameSound : System.IDisposable
         _inLevel = false;
         _musicRequested = true;
         _forestAmbient.Stop();
+        _heartbeat.Stop();
+        _hauntedRoom.Stop();
         SelectMusic(MusicThemes.Menu, false);
         PlayMusic();
     }
@@ -123,12 +130,28 @@ public class GameSound : System.IDisposable
             : MusicThemes.ForLevel(levelType);
         _lastLevelTheme = theme;
         SelectMusic(theme, true);
-        if (_userData.SoundOn && _forestAmbient.State != SoundState.Playing)
+        if (_userData.SoundOn)
         {
-            _forestAmbient.Play();
+            PlayAmbience();
         }
 
         PlayMusic();
+    }
+
+    private void PlayAmbience()
+    {
+        if (_forestAmbient.State != SoundState.Playing)
+        {
+            _forestAmbient.Play();
+        }
+        if (_heartbeat.State != SoundState.Playing)
+        {
+            _heartbeat.Play();
+        }
+        if (_hauntedRoom.State != SoundState.Playing)
+        {
+            _hauntedRoom.Play();
+        }
     }
 
     private void PlayMusic()
@@ -192,11 +215,31 @@ public class GameSound : System.IDisposable
     /// <param name="nearbyGhost">Whether a nearby creature should increase the pursuit music.</param>
     public void UpdateMood(GameTime time, bool nearbyGhost)
     {
-        var target = nearbyGhost ? 1f : 0f;
-        var step = (float)time.ElapsedGameTime.TotalSeconds * (nearbyGhost ? 0.7f : 0.25f);
+        UpdateMood(time, nearbyGhost ? 1f : 0f);
+    }
+
+    /// <summary>
+    /// Smoothly mixes pursuit music and a heartbeat using creature distance and the remaining time.
+    /// </summary>
+    /// <param name="time">Timing information for the current frame.</param>
+    /// <param name="danger">The danger intensity, clamped between zero and one.</param>
+    public void UpdateMood(GameTime time, float danger)
+    {
+        var target = MathHelper.Clamp(danger, 0f, 1f);
+        var step = (float)time.ElapsedGameTime.TotalSeconds * (_tension < target ? 0.7f : 0.25f);
         _tension = _tension < target ? System.Math.Min(target, _tension + step)
             : System.Math.Max(target, _tension - step);
         ApplyMusicVolume();
+        ApplyAmbienceVolume();
+    }
+
+    private void ApplyAmbienceVolume()
+    {
+        if (_heartbeat != null)
+        {
+            _heartbeat.Volume = _sfxVolume * _tension * .18f;
+            _hauntedRoom.Volume = _sfxVolume * (.05f + .04f * (1f - _tension));
+        }
     }
 
     private void ApplyMusicVolume()
@@ -212,7 +255,7 @@ public class GameSound : System.IDisposable
             }
 
             music.Score.Volume = _musicVolume * gain * (music.IsLevel ? 0.8f : 0.55f);
-            music.Danger.Volume = _musicVolume * gain * (music.IsLevel ? tension * 0.55f : 0);
+            music.Danger.Volume = _musicVolume * gain * (music.IsLevel ? .22f + tension * .5f : 0);
         }
     }
 
@@ -224,6 +267,8 @@ public class GameSound : System.IDisposable
         _inLevel = false;
         _musicRequested = false;
         _forestAmbient.Stop();
+        _heartbeat.Stop();
+        _hauntedRoom.Stop();
         _currentMusic?.Dispose();
         _fadingMusic?.Dispose();
         _currentMusic = null;
@@ -271,6 +316,11 @@ public class GameSound : System.IDisposable
         _forestAmbient.IsLooped = true;
         _forestAmbient.Volume = _sfxVolume * 0.18f;
 
+        _heartbeat = _bag.Content.HeartbeatSound.CreateInstance();
+        _heartbeat.IsLooped = true;
+        _hauntedRoom = _bag.Content.HauntedRoomSound.CreateInstance();
+        _hauntedRoom.IsLooped = true;
+        ApplyAmbienceVolume();
     }
 
     /// <summary>
@@ -284,6 +334,8 @@ public class GameSound : System.IDisposable
         _levelCompleted.Dispose();
         _levelFailed.Dispose();
         _forestAmbient.Dispose();
+        _heartbeat.Dispose();
+        _hauntedRoom.Dispose();
         _currentMusic?.Dispose();
         _fadingMusic?.Dispose();
     }
@@ -346,6 +398,7 @@ public class GameSound : System.IDisposable
         {
             _forestAmbient.Volume = _sfxVolume * 0.18f;
         }
+        ApplyAmbienceVolume();
     }
 
     /// <summary>
@@ -368,6 +421,48 @@ public class GameSound : System.IDisposable
         if (_userData.SoundOn)
         {
             _bag.Content.GhostWarningSound.Play(_sfxVolume * 0.6f, 0f, pan);
+        }
+    }
+
+    /// <summary>
+    /// Plays a quiet, directional warning for an approaching creature.
+    /// </summary>
+    /// <param name="ghost">The nearby creature that triggers the warning.</param>
+    /// <param name="pan">The stereo direction, clamped from minus one to one.</param>
+    public void PlayCreatureWarning(BaseGhost ghost, float pan)
+    {
+        System.ArgumentNullException.ThrowIfNull(ghost);
+        if (!_userData.SoundOn)
+        {
+            return;
+        }
+
+        var voice = ghost is MazeCreature creature
+            ? creature.Kind == CreatureKind.Bat ? _bag.Content.RecordedDoorSound : _bag.Content.BeastGrowlSound
+            : _bag.Content.RecordedBellSound;
+        var pitch = (float)_musicRandom.NextDouble() * .16f - .08f;
+        voice.Play(_sfxVolume * .2f, pitch, MathHelper.Clamp(pan, -1f, 1f));
+    }
+
+    /// <summary>
+    /// Plays the cache's awakening warning when sound is enabled.
+    /// </summary>
+    public void PlayRelicAwakening()
+    {
+        if (_userData.SoundOn)
+        {
+            _bag.Content.RecordedBellSound.Play(_sfxVolume * .35f, 0, 0);
+        }
+    }
+
+    /// <summary>
+    /// Plays the guardian's roar when the battle begins or the wizard is struck.
+    /// </summary>
+    public void PlayBossRoar()
+    {
+        if (_userData.SoundOn)
+        {
+            _bag.Content.BeastGrowlSound.Play(_sfxVolume * .5f, -.1f, 0);
         }
     }
 

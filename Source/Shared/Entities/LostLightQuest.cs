@@ -123,7 +123,7 @@ public class LostLightQuest
             data.OwnedFlames++;
             if (IsComplete)
             {
-                data.Coins += CompletionCoins;
+                bag.RunCoins.Earn(CompletionCoins);
             }
 
             bag.UserData = data;

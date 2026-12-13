@@ -49,7 +49,7 @@ public class Coin : BaseItem
     }
 
     /// <summary>
-    /// Collects the coin on contact with the wizard and adds its value to the player's balance.
+    /// Collects the coin on contact with the wizard and holds it until the level is cleared.
     /// </summary>
     /// <param name="w">The wizard whose position and gameplay state are checked.</param>
     public override void Update(Wizard w)
@@ -59,9 +59,7 @@ public class Coin : BaseItem
             var halfRect = new Rectangle(Cell.X + Cell.Width / 4, Cell.Y + Cell.Height / 4, Cell.Width / 2, Cell.Height / 2);
             if (halfRect.Intersects(w.Cell))
             {
-                var userData = PropertyBag.UserData;
-                userData.Coins += new GameConstants().CoinValue;
-                PropertyBag.UserData = userData;
+                PropertyBag.RunCoins.Earn(new GameConstants().CoinValue);
                 PropertyBag.GameSound.PlayCoin();
                 IsRemoved = true;
             }

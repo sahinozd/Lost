@@ -1,6 +1,8 @@
+using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Audio;
+using Microsoft.Xna.Framework.Graphics;
 
 namespace Lost.Shared.Entities.Characters;
 
@@ -9,6 +11,9 @@ public class Wizard : BaseEntity
     private const int FrameSize = 256;
     private int _frameIndex;
     private float _time;
+    private float _visualAge;
+    private float _walkPhase;
+    private float _walkBlend;
 
     /// <summary>
     /// Creates the wizard and aligns its position with the camera.
@@ -28,6 +33,7 @@ public class Wizard : BaseEntity
     public JumpState Jump { get; } = new JumpState();
     public MovementCurse Curse { get; } = new MovementCurse();
     public FireballBoost FireBoost { get; } = new FireballBoost();
+    public WizardHitReaction HitReaction { get; } = new WizardHitReaction();
 
     private void SyncPosition()
     {
@@ -38,20 +44,56 @@ public class Wizard : BaseEntity
     }
 
     /// <summary>
-    /// Draws the wizard's animation, jump height and movement curse tint.
+    /// Draws the wizard's warm staff light, animation and jump.
     /// </summary>
     /// <param name="gameTime">Timing information for the current frame.</param>
     public void Draw(GameTime gameTime)
     {
-        var source = new Rectangle((IsMoving ? _frameIndex : 0) * FrameSize, 0, FrameSize, FrameSize);
-        var destination = Cell;
-        if (Jump.IsAirborne)
-        {
-            PropertyBag.SpriteBatch.Draw(Texture,
-                new Rectangle(Cell.X + 20, Cell.Bottom - 18, Cell.Width - 40, 20), source, Color.Black * 0.4f);
-            destination.Y -= (int)Jump.Height;
-        }
-        PropertyBag.SpriteBatch.Draw(Texture, destination, source, Curse.IsActive ? Color.LightCyan : Color.White);
+        var frame = IsMoving ? _frameIndex : 0;
+        var source = new Rectangle(frame % 8 * FrameSize, frame / 8 * FrameSize, FrameSize, FrameSize);
+        var destination = Jump.VisualBounds(CharacterVisuals.Bounds(Cell));
+        var batch = PropertyBag.SpriteBatch;
+        var idle = (float)Math.Sin(_visualAge * 2f);
+        var stride = (float)Math.Sin(_walkPhase);
+        var idleBob = -idle * 2f;
+        var walkBob = -(1f + (float)Math.Sin(_walkPhase * 2f)) * 1.5f;
+        var bob = Jump.IsAirborne ? 0f : MathHelper.Lerp(idleBob, walkBob, _walkBlend);
+        var staff = new Rectangle(destination.X + destination.Width * 9 / 100,
+            destination.Y + (int)bob + destination.Height * 14 / 100, destination.Width / 3, destination.Height / 3);
+        var warm = Curse.IsActive ? Color.Turquoise : Color.Gold;
+        batch.Draw(PropertyBag.Content.FireGlow, staff,
+            warm * (.19f + (float)Math.Sin(_visualAge * 2.3f) * .025f));
+        HitReaction.DrawBurst(batch, PropertyBag.Content.FireGlow, PropertyBag.Content.PickupSparkle, destination);
+        var angle = (Jump.IsAirborne ? 0f : MathHelper.Lerp(idle * .01f, stride * .035f, _walkBlend))
+            + HitReaction.Angle;
+        var anchor = new Vector2(destination.Center.X, destination.Bottom + bob) + HitReaction.Offset;
+        var scale = new Vector2(destination.Width / (float)FrameSize, destination.Height / (float)FrameSize);
+        batch.Draw(Texture, anchor, source, HitReaction.Tint(Curse.IsActive ? Color.LightCyan : Color.White), angle,
+            new Vector2(FrameSize / 2f, FrameSize), scale, SpriteEffects.None, 0f);
+        DrawStaffFlame(batch, PropertyBag.Content.Fireball, anchor, scale, angle, _visualAge);
+    }
+
+    internal static void DrawStaffFlame(SpriteBatch batch, Texture2D flame, Vector2 anchor,
+        Vector2 scale, float angle, float age)
+    {
+        var flameOffset = new Vector2((55f - FrameSize / 2f) * scale.X, (79f - FrameSize) * scale.Y);
+        var flamePosition = anchor + Vector2.Transform(flameOffset, Matrix.CreateRotationZ(angle));
+        var flameFrame = (int)(age * 18f) % 11;
+        batch.Draw(flame, flamePosition, new Rectangle(flameFrame * 128, 0, 128, 128),
+            Color.White * .8f, MathHelper.PiOver2 + angle, new Vector2(84, 64),
+            new Vector2(scale.X * .48f, scale.Y * .48f), SpriteEffects.None, 0f);
+    }
+
+    /// <summary>
+    /// Draws the wizard's shadow on the ground, below walls and creatures.
+    /// </summary>
+    public void DrawShadow()
+    {
+        var lift = Jump.Height / 64f;
+        var width = (int)(Cell.Width * (.5f - .15f * lift));
+        var shadow = new Rectangle(Cell.Center.X - width / 2, Cell.Bottom - Cell.Height / 6,
+            width, Cell.Height / 6);
+        PropertyBag.SpriteBatch.Draw(PropertyBag.Content.FireGlow, shadow, Color.Black * (.48f - .18f * lift));
     }
 
     /// <summary>
@@ -59,12 +101,13 @@ public class Wizard : BaseEntity
     /// </summary>
     /// <param name="direction">The direction to fire, with no shot fired for Direction.None.</param>
     /// <param name="ghosts">The level's creature collection.</param>
-    public void Fire(Direction direction, LevelGhosts ghosts)
+    /// <returns>True when a fireball was launched.</returns>
+    public bool Fire(Direction direction, LevelGhosts ghosts)
     {
         var userData = PropertyBag.UserData;
         if (direction == Direction.None || !FireBoost.TrySpend(userData))
         {
-            return;
+            return false;
         }
 
         if (!FireBoost.IsActive)
@@ -73,6 +116,7 @@ public class Wizard : BaseEntity
         }
 
         Fireball.Add(new Fireball(PropertyBag, Maze, ghosts, PropertyBag.Camera2D.Position, direction));
+        return true;
     }
 
     /// <summary>
@@ -95,15 +139,19 @@ public class Wizard : BaseEntity
     {
         SyncPosition();
         var elapsed = (float)gameTime.ElapsedGameTime.TotalSeconds;
+        HitReaction.Update(elapsed);
+        _visualAge += elapsed;
+        _walkPhase += elapsed * 10f;
+        _walkBlend = MathHelper.Clamp(_walkBlend + (IsMoving ? elapsed : -elapsed) * 6f, 0f, 1f);
         Jump.Update(elapsed);
         Curse.Update(elapsed);
         if (IsMoving)
         {
             _time += elapsed;
-            while (_time >= 0.1f)
+            while (_time >= 0.04f)
             {
-                _frameIndex = (_frameIndex + 1) % 4;
-                _time -= 0.1f;
+                _frameIndex = (_frameIndex + 1) % 16;
+                _time -= 0.04f;
             }
         }
         if (IsMoving && !Jump.IsAirborne)

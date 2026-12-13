@@ -7,6 +7,30 @@ namespace Lost.Shared.Entities.Characters;
 
 public static class GhostTactics
 {
+    /// <summary>Checks the full creature bounds against the maze boundary and wall tiles.</summary>
+    public static bool CanOccupy(Maze maze, Rectangle bounds)
+    {
+        if (bounds.Width <= 0 || bounds.Height <= 0 ||
+            !new Rectangle(0, 0, maze.Width, maze.Height).Contains(bounds))
+        {
+            return false;
+        }
+
+        for (var x = bounds.Left / maze.DefaultHorizontalCellSize;
+            x <= (bounds.Right - 1) / maze.DefaultHorizontalCellSize; x++)
+        {
+            for (var y = bounds.Top / maze.DefaultVerticalCellSize;
+                y <= (bounds.Bottom - 1) / maze.DefaultVerticalCellSize; y++)
+            {
+                if (maze.TreeCells[x, y] != Rectangle.Empty)
+                {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
     /// <summary>
     /// Chooses an available direction, sometimes favoring a step toward the wizard.
     /// </summary>
@@ -33,6 +57,20 @@ public static class GhostTactics
         }
 
         return options.OrderBy(direction => DistanceAfterStep(direction, ghost, wizard, cellSize)).First();
+    }
+
+    /// <summary>
+    /// Chooses the safe direction that moves furthest from a nearby threat.
+    /// </summary>
+    /// <param name="options">The collision-checked directions available to the creature.</param>
+    /// <param name="creature">The creature's center in world coordinates.</param>
+    /// <param name="threat">The fireball's center in world coordinates.</param>
+    /// <param name="cellSize">The step size used to compare moves.</param>
+    /// <returns>The safest available direction, or Direction.None when there is no move.</returns>
+    public static Direction Flee(IReadOnlyList<Direction> options, Point creature, Point threat, int cellSize)
+    {
+        return options.Count == 0 ? Direction.None
+            : options.OrderByDescending(direction => DistanceAfterStep(direction, creature, threat, cellSize)).First();
     }
 
     private static int DistanceAfterStep(Direction direction, Point ghost, Point target, int cellSize)

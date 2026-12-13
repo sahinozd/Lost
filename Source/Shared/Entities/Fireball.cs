@@ -29,6 +29,7 @@ public class Fireball : BaseEntity
 
     public Rectangle Cell => _flight.Bounds;
     public bool IsAnimationFinished => _flight.IsFinished;
+    public bool IsFlying => !_flight.HasImpacted && !_flight.IsFinished;
 
     /// <summary>
     /// Draws the fireball's flame or impact effect.

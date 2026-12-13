@@ -37,7 +37,8 @@ public class LevelRandom : BaseLevel
         LevelType = LevelType.LevelRandom;
         const int time = 420;
 
-        Maze = new Maze(new MazeCreator(mazeX, mazeY).CreateMaze(), PropertyBag.UserData.Speed);
+        Maze = new Maze(new MazeCreator(mazeX, mazeY, new Point(1, 1), false, addLoops: true).CreateMaze(),
+            PropertyBag.UserData.Speed);
         //zet de character op begin positie
         PropertyBag.Camera2D.Position =
             new Vector2(

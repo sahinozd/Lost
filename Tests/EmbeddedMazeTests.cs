@@ -1,4 +1,5 @@
 using Lost.Shared.Entities;
+using Lost.Shared.Entities.Characters;
 using Lost.Shared.Helper;
 using Lost.Shared.Level;
 using Lost.Specific;
@@ -8,6 +9,29 @@ namespace Lost.Tests;
 
 public class EmbeddedMazeTests
 {
+    [Theory]
+    [InlineData(LevelType.Level3, 1, 31, false)]
+    [InlineData(LevelType.Level3, 1, 27, true)]
+    [InlineData(LevelType.Level4, 27, 45, false)]
+    [InlineData(LevelType.Level4, 27, 37, true)]
+    [InlineData(LevelType.Level3, -1, 1, false)]
+    [InlineData(LevelType.Level3, 0, 0, false)]
+    public void CreatureBoundsMustFitAPathInsideTheActualMaze(LevelType level, int x, int y, bool expected)
+    {
+        var maze = new Maze(GenericsHelper.GetMazeCellArray(new Storage().Deserialize(level)), 4);
+        Assert.Equal(expected, GhostTactics.CanOccupy(maze, new Rectangle(x * 120, y * 120, 120, 120)));
+    }
+
+    [Fact]
+    public void CreatureCannotStepPartwayThroughABoundaryOrWall()
+    {
+        var maze = new Maze(GenericsHelper.GetMazeCellArray(new Storage().Deserialize(LevelType.Level3)), 4);
+        Assert.True(GhostTactics.CanOccupy(maze, new Rectangle(0, 120, 120, 120)));
+        Assert.False(GhostTactics.CanOccupy(maze, new Rectangle(-3, 120, 120, 120)));
+        Assert.False(GhostTactics.CanOccupy(maze, new Rectangle(0, 117, 120, 120)));
+        Assert.False(GhostTactics.CanOccupy(maze, new Rectangle(0, 123, 120, 120)));
+    }
+
     [Theory]
     [InlineData(LevelType.Level1)]
     [InlineData(LevelType.Level2)]
@@ -49,8 +73,18 @@ public class EmbeddedMazeTests
             Assert.NotEqual(maze.End, cell);
             occupied.Add(cell);
         }
+        var cache = EncounterPlacement.FindCell(maze, occupied, 32);
+        var guardian = EncounterPlacement.FindGuardianCell(maze, occupied, cache);
+        Assert.InRange(Maze.GetPathDistances(maze.Cells, cache)[guardian], 3, 6);
+        Assert.True(distances[guardian] >= 8);
+        Assert.DoesNotContain(guardian, occupied);
+        Assert.NotEqual(cache, guardian);
+        Assert.NotEqual(maze.End, guardian);
+        occupied.Add(cache);
+        occupied.Add(guardian);
         Assert.Equal(3, LostLightQuest.SelectCells(maze.Cells, maze.Start, maze.End, occupied).Count);
         Assert.Throws<InvalidOperationException>(() => EncounterPlacement.FindCell(maze, distances.Keys, 12));
+        Assert.Throws<InvalidOperationException>(() => EncounterPlacement.FindGuardianCell(maze, distances.Keys, cache));
     }
 
     [Fact]

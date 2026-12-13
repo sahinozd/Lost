@@ -57,7 +57,10 @@ public class LevelTimer
     /// </summary>
     public void Stop()
     {
-        _timer.Stop();
+        lock (_sync)
+        {
+            _timer.Stop();
+        }
     }
 
     /// <summary>

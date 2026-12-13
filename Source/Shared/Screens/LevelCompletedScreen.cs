@@ -2,7 +2,6 @@ using System;
 using System.Globalization;
 using System.Linq;
 using Lost.Shared.Entities;
-using Lost.Shared.Entities.Items;
 using Lost.Shared.Helper;
 using Lost.Shared.Level;
 using Microsoft.Xna.Framework;
@@ -28,11 +27,15 @@ public class LevelCompletedScreen : BaseScreen, IScreen
     private Rectangle _recordRectangle;
 
     private bool _starsFinished;
-    private bool _newRecordPlayed;
-    private int _starsFrameCounter;
+    private bool _recordChecked;
+    private bool _isNewRecord;
+    private float _presentationAge;
     private int _earnedStars;
+    private int _settledCoins;
     private const int ClearBonus = 15;
+    private bool PlaysEnding => EndgameSequence.ShouldPlay(_currentLevel.LevelType, _hasCompleted);
     public override Rectangle[] KeyboardTargets =>
+        PlaysEnding ? Array.Empty<Rectangle>() :
         _hasCompleted && _currentLevel.LevelType != LevelType.Level9 && _currentLevel.LevelType != LevelType.LevelRandom
             ? new[] { _nextButtonRectangle, _retryButtonRectangle, _mainButtonRectangle }
             : new[] { _retryButtonRectangle, _mainButtonRectangle };
@@ -68,6 +71,13 @@ public class LevelCompletedScreen : BaseScreen, IScreen
         PropertyBag.GameSound.PlayMainScreen();
         PropertyBag.GameSound.UpdateSoundVolume(PropertyBag.UserData);
 
+        var data = PropertyBag.UserData;
+        _settledCoins = _currentLevel.RunCoins.Settle(data, _hasCompleted);
+        PropertyBag.RunCoins = null;
+        if (_hasCompleted && _settledCoins > 0)
+        {
+            PropertyBag.UserData = data;
+        }
         DetermineAmountofStars();
     }
 
@@ -77,7 +87,17 @@ public class LevelCompletedScreen : BaseScreen, IScreen
     /// <param name="gameTime">Timing information for the current frame.</param>
     public override void Update(GameTime gameTime)
     {
+        _presentationAge += (float)gameTime.ElapsedGameTime.TotalSeconds;
         UpdateStarFrames();
+        if (_starsFinished && !_recordChecked)
+        {
+            CheckNewRecord();
+        }
+        if (PlaysEnding)
+        {
+            if (_recordChecked) PropertyBag.ScreenType = ScreenType.Endgame;
+            return;
+        }
 
         base.Update(gameTime);
 
@@ -97,6 +117,10 @@ public class LevelCompletedScreen : BaseScreen, IScreen
         PropertyBag.SpriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp, DepthStencilState.None, RasterizerState.CullNone, null, PropertyBag.Camera2D.GetViewTransformationMatrix());
         PropertyBag.SpriteBatch.Draw(_background, _backgroundRectangle, Color.White);
 
+        if (_hasCompleted)
+        {
+            DrawCelebration();
+        }
         DrawText();
         DrawStarGoals();
         DrawButtons();
@@ -110,29 +134,53 @@ public class LevelCompletedScreen : BaseScreen, IScreen
 
     private void DrawIsHighScore()
     {
-        if (_hasCompleted && _starsFinished)
+        if (_isNewRecord)
         {
-            var levelData = PropertyBag.LevelData;
-            var setting = levelData.LevelSettings.FirstOrDefault(a => a.LevelType == _currentLevel.LevelType);
-            if (setting == null)
-            {
-                return;
-            }
-
-            TimeSpan currentBestTime;
-            TimeSpan.TryParse(setting.BestTime, CultureInfo.InvariantCulture, out currentBestTime);
-            if (currentBestTime == TimeSpan.Zero || currentBestTime >= _currentLevel.CompletedTime)
-            {
-                PropertyBag.SpriteBatch.Draw(_record, _recordRectangle, Color.White);
-                if (!_newRecordPlayed)
-                {
-                    PropertyBag.GameSound.PlayNewRecord();
-                    _newRecordPlayed = true;
-                }
-                setting.BestTime = _currentLevel.CompletedTime.ToString();
-                PropertyBag.LevelData = levelData;
-            }
+            PropertyBag.SpriteBatch.Draw(_record, _recordRectangle, Color.White);
         }
+    }
+
+    private void CheckNewRecord()
+    {
+        _recordChecked = true;
+        if (!_hasCompleted)
+        {
+            return;
+        }
+        var levelData = PropertyBag.LevelData;
+        var setting = levelData.LevelSettings.FirstOrDefault(a => a.LevelType == _currentLevel.LevelType);
+        if (setting == null)
+        {
+            return;
+        }
+        TimeSpan.TryParse(setting.BestTime, CultureInfo.InvariantCulture, out var currentBestTime);
+        if (currentBestTime == TimeSpan.Zero || currentBestTime >= _currentLevel.CompletedTime)
+        {
+            _isNewRecord = true;
+            PropertyBag.GameSound.PlayNewRecord();
+            setting.BestTime = _currentLevel.CompletedTime.ToString();
+            PropertyBag.LevelData = levelData;
+        }
+    }
+
+    private void DrawCelebration()
+    {
+        var batch = PropertyBag.SpriteBatch;
+        var content = PropertyBag.Content;
+        var glow = .20f + .06f * (float)Math.Sin(_presentationAge * 1.8f);
+        batch.Draw(content.FireGlow, new Rectangle(350, 260, 580, 210), Color.Goldenrod * glow);
+        for (var i = 0; i < 24; i++)
+        {
+            var x = 278 + i * 31 + (int)(Math.Sin(_presentationAge + i) * 8);
+            var y = 650 - (int)((_presentationAge * (25 + i % 4 * 8) + i * 37) % 400);
+            var size = 8 + i % 3 * 3;
+            batch.Draw(content.PickupSparkle, new Rectangle(x, y, size, size),
+                (i % 3 == 0 ? Color.Aquamarine : Color.Gold) * .55f);
+        }
+        UiChrome.Panel(PropertyBag, new Rectangle(300, 450, 680, 65), Color.White * .9f);
+        UiChrome.Panel(PropertyBag, new Rectangle(300, 520, 680, 70), Color.White * .9f);
+        UiText.Draw(batch, content.Font, "YOU FOUND YOUR WAY HOME",
+            new Rectangle(400, 198, 480, 40), Color.Wheat, .8f);
     }
 
     private void DrawStars()
@@ -143,6 +191,7 @@ public class LevelCompletedScreen : BaseScreen, IScreen
 
     private void DrawButtons()
     {
+        if (PlaysEnding) return;
         PropertyBag.SpriteBatch.Draw(_retryButton, _retryButtonRectangle, Color.White);
         PropertyBag.SpriteBatch.Draw(_mainButton, _mainButtonRectangle, Color.White);
         if (_hasCompleted)
@@ -156,20 +205,22 @@ public class LevelCompletedScreen : BaseScreen, IScreen
 
     private void DrawText()
     {
-        var time = _hasCompleted ? $"Time: {_currentLevel.CompletedTime:mm\\:ss}" : "Time up!";
+        var time = _hasCompleted ? $"Time: {_currentLevel.CompletedTime:mm\\:ss}"
+            : _currentLevel.Boss?.Result == BossBattleResult.Defeat ? "Guardian defeated you!" : "Time up!";
         UiText.Draw(PropertyBag.SpriteBatch, _fontBig, time, new Rectangle(340, 448, 600, 70), Color.White);
-        var coins = _currentLevel.LevelItemCollection.Items.Count(a => a is Coin && a.IsRemoved) * new GameConstants().CoinValue;
-        coins += _currentLevel.LevelItemCollection.Items.OfType<Diamond>().Sum(d => d.AwardedCoins);
-        coins += _currentLevel.Ghosts.Streak.Coins;
-        if (_currentLevel.LostLights.IsComplete)
-        {
-            coins += LostLightQuest.CompletionCoins;
-        }
-
-        UiText.Draw(PropertyBag.SpriteBatch, _fontBig, $"Coins collected: {coins}",
+        var coinText = _hasCompleted ? $"Coins banked: {_settledCoins}" : $"Coins forfeited: {_settledCoins}";
+        UiText.Draw(PropertyBag.SpriteBatch, _fontBig, coinText,
             new Rectangle(300, 520, 680, 75), Color.White);
         var reward = _hasCompleted ? $"Clear bonus: +{ClearBonus}  |  " : "";
-        reward += $"Spirits rescued: {_currentLevel.LostLights.Collected}/{_currentLevel.LostLights.Total}";
+        reward += $"Spirits: {_currentLevel.LostLights.Collected}/{_currentLevel.LostLights.Total}";
+        if (_currentLevel.HasCache)
+        {
+            reward += $"  |  Cache: {(_currentLevel.CacheOpened ? "found" : "not opened")}";
+        }
+        if (_currentLevel.Ghosts.Streak.MagicEarned > 0)
+        {
+            reward += $"  |  Chain shots: +{_currentLevel.Ghosts.Streak.MagicEarned}";
+        }
         UiText.Draw(PropertyBag.SpriteBatch, PropertyBag.Content.Font, reward,
             new Rectangle(300, 603, 680, 46), Color.Gold, 0.85f);
     }
@@ -188,33 +239,28 @@ public class LevelCompletedScreen : BaseScreen, IScreen
 
     private void UpdateStarFrames()
     {
-        // it must take 20 frames per star
-        if (_starsFrameCounter < 180)
+        var visible = CalculateVisibleStars(_earnedStars, _presentationAge);
+        var content = PropertyBag.Content;
+        _stars = visible switch
         {
-            var content = PropertyBag.Content;
-            if (_starsFrameCounter <= 30 && _earnedStars >= 0)
-            {
-                _stars = content.Stars0;
-            }
-            else if (_starsFrameCounter > 30 && _starsFrameCounter <= 60 && _earnedStars >= 1)
-            {
-                _stars = content.Stars1;
-            }
-            else if (_starsFrameCounter > 60 && _starsFrameCounter <= 120 && _earnedStars >= 2)
-            {
-                _stars = content.Stars2;
-            }
-            else if (_earnedStars >= 3)
-            {
-                _stars = content.Stars3;
-            }
+            1 => content.Stars1,
+            2 => content.Stars2,
+            3 => content.Stars3,
+            _ => content.Stars0
+        };
+        _starsFinished = _presentationAge >= 3f;
+    }
 
-            _starsFrameCounter++;
-        }
-        else
-        {
-            _starsFinished = true;
-        }
+    /// <summary>
+    /// Finds how many earned stars should be visible during the results animation.
+    /// </summary>
+    /// <param name="earnedStars">The number of stars earned in the run.</param>
+    /// <param name="seconds">The elapsed time since the results screen opened.</param>
+    /// <returns>The number of stars to display, from zero to the earned total.</returns>
+    public static int CalculateVisibleStars(int earnedStars, float seconds)
+    {
+        var revealed = seconds < .5f ? 0 : seconds < 1f ? 1 : seconds < 2f ? 2 : 3;
+        return Math.Min(Math.Clamp(earnedStars, 0, 3), revealed);
     }
 
     private void DetermineAmountofStars()
@@ -289,7 +335,7 @@ public class LevelCompletedScreen : BaseScreen, IScreen
         _nextButtonRectangle = new Rectangle(startX + (2 * xOffset), startY, width, height);
 
         _record = PropertyBag.Content.NewRecord;
-        _recordRectangle = new Rectangle(760, 400, 190, 140);
+        _recordRectangle = new Rectangle(1020, 325, 210, 110);
     }
 
     /// <summary>
@@ -320,8 +366,14 @@ public class LevelCompletedScreen : BaseScreen, IScreen
             var touch = new Rectangle((int)pos.X, (int)pos.Y, 20, 20);
             if (touch.Intersects(_retryButtonRectangle))
             {
-                PropertyBag.SetLevel(_currentLevel.LevelType);
-                PropertyBag.ScreenType = ScreenType.Game;
+                if (_currentLevel.Boss?.Result == BossBattleResult.Defeat)
+                {
+                    PropertyBag.RetryBoss();
+                }
+                else
+                {
+                    PropertyBag.SetLevel(_currentLevel.LevelType);
+                }
             }
             else if (touch.Intersects(_mainButtonRectangle))
             {
@@ -335,7 +387,6 @@ public class LevelCompletedScreen : BaseScreen, IScreen
                 }
 
                 PropertyBag.SetLevel(_currentLevel.LevelType + 1);
-                PropertyBag.ScreenType = ScreenType.Game;
             }
         }
     }

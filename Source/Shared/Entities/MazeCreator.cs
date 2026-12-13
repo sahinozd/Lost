@@ -39,6 +39,7 @@ public class MazeCreator
 
     private int _width, _height;
     private Point _currentTile;
+    private readonly bool _addLoops;
 
     /// <summary>
     ///     The width of the maze
@@ -134,12 +135,15 @@ public class MazeCreator
     /// <param name="height">The number of rows in the maze or tile grid.</param>
     /// <param name="startingPosition">The cell where maze generation begins.</param>
     /// <param name="diagonalTunnelingAllowed">Whether maze generation may use diagonal tunneling.</param>
-    public MazeCreator(int width, int height, Point startingPosition, bool diagonalTunnelingAllowed)
+    /// <param name="addLoops">Whether to open a few interior shortcuts after carving the maze.</param>
+    public MazeCreator(int width, int height, Point startingPosition, bool diagonalTunnelingAllowed,
+        bool addLoops = false)
     {
         Width = width;
         Height = height;
 
         DiagonalTunnelingAllowed = diagonalTunnelingAllowed;
+        _addLoops = addLoops;
 
         Maze = new MazeCell[Width, Height];
 
@@ -206,12 +210,48 @@ public class MazeCreator
         }
 
         CorrectBorders();
+        if (_addLoops)
+        {
+            OpenShortcuts();
+        }
         // Add start point 
         Maze[0, 1] = new MazeCell { X = 0, Y = 1, Value = 0, IsVisited = false };
         // Add end point
         AddEndPoint();
 
         return Maze;
+    }
+
+    private void OpenShortcuts()
+    {
+        var candidates = new List<Point>();
+        for (var x = 2; x < Width - 2; x++)
+        {
+            for (var y = 2; y < Height - 2; y++)
+            {
+                if (Maze[x, y].Value != 1)
+                {
+                    continue;
+                }
+                var horizontal = Maze[x - 1, y].Value == 0 && Maze[x + 1, y].Value == 0 &&
+                    Maze[x, y - 1].Value == 1 && Maze[x, y + 1].Value == 1;
+                var vertical = Maze[x, y - 1].Value == 0 && Maze[x, y + 1].Value == 0 &&
+                    Maze[x - 1, y].Value == 1 && Maze[x + 1, y].Value == 1;
+                if (horizontal || vertical)
+                {
+                    candidates.Add(new Point(x, y));
+                }
+            }
+        }
+
+        var count = Math.Min(candidates.Count, Width * Height / 180);
+        for (var i = 0; i < count; i++)
+        {
+            var index = Rnd.Next(candidates.Count);
+            var cell = candidates[index];
+            Maze[cell.X, cell.Y].Value = 0;
+            candidates.RemoveAt(index);
+        }
     }
 
     private void CorrectBorders()

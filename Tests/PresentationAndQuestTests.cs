@@ -1,4 +1,5 @@
 using Lost.Shared.Entities;
+using Lost.Shared.Entities.Characters;
 using Lost.Shared.Helper;
 using Lost.Shared.Level;
 using Lost.Shared.Screens;
@@ -9,6 +10,151 @@ namespace Lost.Tests;
 
 public class PresentationAndQuestTests
 {
+    private sealed class DefaultAnimatedGhost : BaseGhost
+    {
+        public DefaultAnimatedGhost() : base(null!, new Maze(new MazeCell[1, 1] { { new MazeCell() } }, 4))
+        {
+        }
+
+        public Rectangle CurrentSource => FrameSource;
+        public void Advance(float seconds) =>
+            AdvanceAnimation(new GameTime(TimeSpan.Zero, TimeSpan.FromSeconds(seconds)));
+    }
+
+    private sealed class AnimatedGhost : BaseGhost
+    {
+        private readonly int _frames;
+        private readonly float _duration;
+        protected override int FrameCount => _frames;
+        protected override int FramesPerRow => _frames == 16 ? 8 : 4;
+        protected override float FrameDuration => _duration;
+        public int CurrentFrame => FrameIndex;
+        public Rectangle CurrentSource => FrameSource;
+
+        public AnimatedGhost(int frames, float duration)
+            : base(null!, new Maze(new MazeCell[1, 1] { { new MazeCell() } }, 4))
+        {
+            _frames = frames;
+            _duration = duration;
+        }
+
+        public void Advance(float seconds) =>
+            AdvanceAnimation(new GameTime(TimeSpan.Zero, TimeSpan.FromSeconds(seconds)));
+    }
+
+    [Theory]
+    [InlineData(4, .1f, .52f, 1)]
+    [InlineData(16, .04f, .53f, 13)]
+    [InlineData(16, .04f, .66f, 0)]
+    public void CreatureAnimationUsesItsOwnFrameCountAndWraps(int frames, float duration, float elapsed, int expected)
+    {
+        var whole = new AnimatedGhost(frames, duration);
+        var steps = new AnimatedGhost(frames, duration);
+        whole.Advance(elapsed);
+        for (var i = 0; i < 10; i++)
+        {
+            steps.Advance(elapsed / 10);
+        }
+
+        Assert.Equal(expected, whole.CurrentFrame);
+        Assert.Equal(whole.CurrentFrame, steps.CurrentFrame);
+    }
+
+    [Fact]
+    public void CreatureAnimationContinuesOnTheSecondSpriteSheetRow()
+    {
+        var creature = new AnimatedGhost(16, .04f);
+        creature.Advance(.33f);
+        Assert.Equal(new Rectangle(0, 256, 256, 256), creature.CurrentSource);
+        creature.Advance(.28f);
+        Assert.Equal(new Rectangle(1792, 256, 256, 256), creature.CurrentSource);
+        creature.Advance(.04f);
+        Assert.Equal(new Rectangle(0, 0, 256, 256), creature.CurrentSource);
+    }
+
+    [Fact]
+    public void GhostAnimationUsesBothRowsAndLoops()
+    {
+        var ghost = new DefaultAnimatedGhost();
+        ghost.Advance(.441f);
+        Assert.Equal(new Rectangle(0, 256, 256, 256), ghost.CurrentSource);
+        ghost.Advance(.44f);
+        Assert.Equal(new Rectangle(0, 0, 256, 256), ghost.CurrentSource);
+    }
+
+    [Fact]
+    public void LargerCharacterArtworkKeepsItsGroundContact()
+    {
+        var ground = new Rectangle(100, 200, 120, 120);
+        var visual = CharacterVisuals.Bounds(ground);
+        Assert.Equal(150, visual.Width);
+        Assert.Equal(150, visual.Height);
+        Assert.Equal(ground.Center.X, visual.Center.X);
+        Assert.Equal(ground.Bottom, visual.Bottom);
+    }
+
+    [Theory]
+    [InlineData(0, 0, 120, 120, 30, 30, 60, 60)]
+    [InlineData(-11, 7, 101, 81, 14, 27, 50, 40)]
+    public void VisitedFootprintIsHalfSizeAndCentered(int x, int y, int width, int height,
+        int expectedX, int expectedY, int expectedWidth, int expectedHeight)
+    {
+        Assert.Equal(new Rectangle(expectedX, expectedY, expectedWidth, expectedHeight),
+            Ground.TraceBounds(new Rectangle(x, y, width, height)));
+    }
+
+    [Fact]
+    public void HauntingsAreBriefAndHappenAtMostTwice()
+    {
+        var haunting = new Haunting(LevelType.Level3);
+        haunting.Update(23.9f);
+        Assert.Equal(0, haunting.MomentsSeen);
+        haunting.Update(.1f);
+        Assert.Equal(1, haunting.MomentsSeen);
+        Assert.Equal(3, haunting.ApparitionSeconds);
+        haunting.Update(3);
+        Assert.Equal(0, haunting.ApparitionSeconds);
+        haunting.Update(49);
+        Assert.Equal(2, haunting.MomentsSeen);
+        haunting.Update(100);
+        Assert.Equal(2, haunting.MomentsSeen);
+        Assert.Equal(0, haunting.ApparitionSeconds);
+    }
+
+    [Fact]
+    public void HauntingRejectsInvalidTime()
+    {
+        var haunting = new Haunting(LevelType.Level1);
+        Assert.Throws<ArgumentOutOfRangeException>(() => haunting.Update(-1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => haunting.Update(float.NaN));
+    }
+
+    [Fact]
+    public void CacheCanBeJumpedOverAndRewardsOnlyItsFirstOpening()
+    {
+        var cache = new HauntedCacheState();
+        Assert.False(cache.TryOpen(true));
+        Assert.False(cache.Advance(10, true));
+        Assert.True(cache.TryOpen(false));
+        Assert.False(cache.TryOpen(false));
+        Assert.False(cache.Advance(1, true));
+        Assert.True(cache.Advance(1, true));
+        Assert.False(cache.Advance(10, true));
+    }
+
+    [Fact]
+    public void AwakenedGuardianWaitsForAClearRuneWithoutRestartingItsWarning()
+    {
+        var cache = new HauntedCacheState();
+        cache.TryOpen(false);
+        Assert.False(cache.Advance(20, false));
+        Assert.Equal(0, cache.SecondsLeft);
+        Assert.False(cache.HasAwakened);
+        Assert.False(cache.TryOpen(false));
+        Assert.True(cache.Advance(0, true));
+        Assert.False(cache.Advance(0, true));
+    }
+
     [Theory]
     [InlineData(Direction.Up, Direction.Down)]
     [InlineData(Direction.Down, Direction.Up)]
@@ -74,6 +220,27 @@ public class PresentationAndQuestTests
         Assert.Equal(50, chain.Coins);
     }
 
+    [Fact]
+    public void ThirdBanishmentAwardsOneFireballPerChain()
+    {
+        var chain = new BanishmentStreak();
+        chain.Register();
+        Assert.False(chain.MagicAwarded);
+        chain.Register();
+        Assert.False(chain.MagicAwarded);
+        chain.Register();
+        Assert.True(chain.MagicAwarded);
+        chain.Register();
+        Assert.False(chain.MagicAwarded);
+        Assert.Equal(1, chain.MagicEarned);
+        chain.Update(12f);
+        chain.Register();
+        chain.Register();
+        chain.Register();
+        Assert.True(chain.MagicAwarded);
+        Assert.Equal(2, chain.MagicEarned);
+    }
+
     [Theory]
     [InlineData(50, 0, 3)]
     [InlineData(50, 2, 2)]
@@ -83,6 +250,18 @@ public class PresentationAndQuestTests
     {
         Assert.Equal(expected, LevelCompletedScreen.CalculateStars(TimeSpan.FromSeconds(100),
             TimeSpan.FromSeconds(elapsedSeconds), remainingGhosts));
+    }
+
+    [Theory]
+    [InlineData(3, .49f, 0)]
+    [InlineData(3, .5f, 1)]
+    [InlineData(3, 1f, 2)]
+    [InlineData(3, 2f, 3)]
+    [InlineData(1, 10f, 1)]
+    [InlineData(0, 10f, 0)]
+    public void ResultStarsRevealOverTimeWithoutExceedingEarnedStars(int earned, float seconds, int expected)
+    {
+        Assert.Equal(expected, LevelCompletedScreen.CalculateVisibleStars(earned, seconds));
     }
 
     [Theory]

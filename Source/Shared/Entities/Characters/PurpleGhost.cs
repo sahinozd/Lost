@@ -7,6 +7,7 @@ namespace Lost.Shared.Entities.Characters;
 public class PurpleGhost : BaseGhost
 {
     protected override float ChaseChance { get { return 0.3f; } }
+    protected override Color AuraColor => new Color(177, 119, 232);
     /// <summary>
     /// Creates a purple ghost and tries to place it at a random open cell.
     /// </summary>
@@ -48,18 +49,7 @@ public class PurpleGhost : BaseGhost
     /// <param name="level">The level whose gameplay state is used.</param>
     public void Update(GameTime gameTime, Wizard w, BaseLevel level)
     {
-        Time += (float)gameTime.ElapsedGameTime.TotalSeconds;
-        while (Time > FrameTime)
-        {
-            // Play the next frame in the SpriteSheet
-            FrameIndex++;
-            // reset elapsed time
-            Time = 0f;
-        }
-        if (FrameIndex >= TotalFrames)
-        {
-            FrameIndex = 0;
-        }
+        AdvanceAnimation(gameTime);
 
         IntersectsWithWizard(w);
         if (Intersects && !IsHit)

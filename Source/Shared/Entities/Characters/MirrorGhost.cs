@@ -10,6 +10,7 @@ public sealed class MirrorGhost : BaseGhost
     private float _age;
     protected override float ChaseChance => 0.6f;
     protected override Color Tint => new Color(100, 245, 220);
+    protected override Color AuraColor => Color.Turquoise;
 
     /// <summary>
     /// Creates a mirror wraith at the given maze cell.
@@ -45,9 +46,9 @@ public sealed class MirrorGhost : BaseGhost
     /// </summary>
     public override void Draw()
     {
-        var reflection = Cell;
+        var reflection = CharacterVisuals.Bounds(Cell);
         reflection.X += 18 + (int)(Math.Sin(_age * 5) * 5);
-        PropertyBag.SpriteBatch.Draw(Texture, reflection, new Rectangle(FrameIndex * 256, 0, 256, 256),
+        PropertyBag.SpriteBatch.Draw(Texture, reflection, FrameSource,
             new Color(100, 245, 220) * (Alpha * 0.22f), 0, Vector2.Zero, SpriteEffects.FlipHorizontally, 0);
         base.Draw();
         for (var i = 0; i < 3; i++)

@@ -1,4 +1,5 @@
 using Lost.Shared.Entities;
+using Lost.Shared.Entities.Characters;
 using Lost.Shared.Helper;
 using Lost.Shared.Storage;
 using Microsoft.Xna.Framework;
@@ -21,6 +22,9 @@ public class TutorialScreen : BaseScreen, IScreen
     private bool _fireTouched;
     private bool _fireActive;
     private float _fireTime;
+    private float _visualAge;
+    private float _walkTime;
+    private bool _walking;
     private Vector2 _firePosition;
     private Vector2 _ghostPosition;
     private readonly JumpState _jump = new JumpState();
@@ -72,7 +76,10 @@ public class TutorialScreen : BaseScreen, IScreen
 
         var fire = false;
         var jump = false;
-        _jump.Update((float)gameTime.ElapsedGameTime.TotalSeconds);
+        var elapsed = (float)gameTime.ElapsedGameTime.TotalSeconds;
+        _visualAge += elapsed;
+        _walking = false;
+        _jump.Update(elapsed);
         var touches = TouchPanel.GetState();
         if (_step == 0)
         {
@@ -89,6 +96,11 @@ public class TutorialScreen : BaseScreen, IScreen
             }
 #endif
             Move(direction, gameTime);
+            _walking = direction != Direction.None;
+            if (_walking)
+            {
+                _walkTime += elapsed;
+            }
         }
         else
         {
@@ -142,7 +154,6 @@ public class TutorialScreen : BaseScreen, IScreen
         }
         if (_fireActive)
         {
-            var elapsed = (float)gameTime.ElapsedGameTime.TotalSeconds;
             _fireTime += elapsed;
             var target = _ghostPosition + new Vector2(50, 50);
             var delta = target - _firePosition;
@@ -227,7 +238,7 @@ public class TutorialScreen : BaseScreen, IScreen
         var content = PropertyBag.Content;
         batch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp,
             DepthStencilState.None, RasterizerState.CullNone, null, PropertyBag.Camera2D.GetViewTransformationMatrix());
-        batch.Draw(content.MainScreen, new Rectangle(0, 0, 1280, 768), Color.White);
+        batch.Draw(content.TutorialScreen, new Rectangle(0, 0, 1280, 768), Color.White);
         UiChrome.Panel(PropertyBag, new Rectangle(220, 130, 840, 155), Color.White);
         var instruction = _step == 0 ?
 #if !ANDROID && !IOS
@@ -253,8 +264,6 @@ public class TutorialScreen : BaseScreen, IScreen
             batch.Draw(content.Ground, new Rectangle(x, 380, 120, 120), Color.White);
         }
 
-        batch.Draw(content.Wizard, new Rectangle((int)_wizard.X, (int)(_wizard.Y - _jump.Height), 100, 100),
-            new Rectangle(0, 0, 256, 256), Color.White);
         if (_step == 0)
         {
             batch.Draw(content.Coin, _coin, Color.White);
@@ -262,9 +271,17 @@ public class TutorialScreen : BaseScreen, IScreen
 
         if (_step == 1)
         {
+            var ghostFrame = (int)(_visualAge / .055f) % 16;
             batch.Draw(content.WhiteGhost, new Rectangle((int)_ghostPosition.X, (int)_ghostPosition.Y, 100, 100),
-                new Rectangle(0, 0, 256, 256), Color.White);
+                new Rectangle(ghostFrame % 8 * 256, ghostFrame / 8 * 256, 256, 256), Color.White);
         }
+        var wizardBounds = _jump.VisualBounds(new Rectangle((int)_wizard.X, (int)_wizard.Y, 100, 100));
+        var wizardFrame = _walking ? (int)(_walkTime / .04f) % 16 : 0;
+        batch.Draw(content.Wizard, wizardBounds,
+            new Rectangle(wizardFrame % 8 * 256, wizardFrame / 8 * 256, 256, 256), Color.White);
+        Wizard.DrawStaffFlame(batch, content.Fireball,
+            new Vector2(wizardBounds.Center.X, wizardBounds.Bottom),
+            new Vector2(wizardBounds.Width / 256f, wizardBounds.Height / 256f), 0f, _visualAge);
 
         if (_fireActive)
         {

@@ -38,6 +38,25 @@ public class KeyboardControlsTests
     }
 
     [Fact]
+    public void MenuSpaceCannotFireUntilReleasedInTheNewGameplayScreen()
+    {
+        var navigation = new MenuNavigation();
+        Assert.True(navigation.Update(new KeyboardState(Keys.Space), 3, .016f));
+        var fire = new KeyboardFireInput();
+        Assert.False(fire.Update(new KeyboardState(Keys.Space)));
+        Assert.False(fire.Update(new KeyboardState(Keys.Space)));
+        Assert.False(fire.Update(new KeyboardState(Keys.Space, Keys.LeftControl)));
+        Assert.False(fire.Update(new KeyboardState()));
+        Assert.True(fire.Update(new KeyboardState(Keys.Space)));
+        Assert.True(fire.Update(new KeyboardState(Keys.Space)));
+
+        var retry = new KeyboardFireInput();
+        Assert.False(retry.Update(new KeyboardState(Keys.Space)));
+        Assert.False(retry.Update(new KeyboardState()));
+        Assert.True(retry.Update(new KeyboardState(Keys.RightControl)));
+    }
+
+    [Fact]
     public void JumpUsesJWithoutTakingOverTheFireKeys()
     {
         Assert.True(KeyboardControls.Jump(new KeyboardState(Keys.J)));

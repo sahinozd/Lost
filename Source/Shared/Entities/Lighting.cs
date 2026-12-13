@@ -1,4 +1,5 @@
 using Lost.Shared.Entities.Characters;
+using Lost.Shared.Entities.Items;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
@@ -6,6 +7,7 @@ namespace Lost.Shared.Entities;
 
 public class Lighting : BaseEntity
 {
+    public HauntedCache HauntedCache { get; set; }
     private readonly LevelGhosts _ghosts;
     private readonly Wizard _wizard;
     private Texture2D _ambientSquare;
@@ -101,6 +103,11 @@ public class Lighting : BaseEntity
                 (ghost.Cell.Center.Y - GameConstants.MinGameVisibilityRadius / 2),
                 GameConstants.MinGameVisibilityRadius, GameConstants.MinGameVisibilityRadius);
             PropertyBag.SpriteBatch.Draw(_lightmask, cell, Color.White);
+        }
+
+        if (HauntedCache != null && HauntedCache.State.HasOpened && !HauntedCache.State.HasAwakened)
+        {
+            PropertyBag.SpriteBatch.Draw(_lightmask, HauntedCache.Rune, Color.White * .85f);
         }
 
         // Set rendertarget back to null

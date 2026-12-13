@@ -85,10 +85,8 @@ public class Diamond : BaseItem
         {
             if (!IsRemoved)
             {
-                var userData = PropertyBag.UserData;
                 AwardedCoins = new GameConstants().DiamondValue + (dangerBonus ? DangerRules.DiamondBonus : 0);
-                userData.Coins += AwardedCoins;
-                PropertyBag.UserData = userData;
+                PropertyBag.RunCoins.Earn(AwardedCoins);
                 PropertyBag.GameSound.PlayDiamond();
 
                 IsRemoved = true;

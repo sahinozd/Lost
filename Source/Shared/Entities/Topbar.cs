@@ -34,7 +34,7 @@ public class Topbar : BaseEntity
         batch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp,
             DepthStencilState.None, RasterizerState.CullNone, null, PropertyBag.Camera2D.GetViewTransformationMatrix());
         var data = PropertyBag.UserData;
-        Card(22, 230, "COINS", data.Coins.ToString(), PropertyBag.Content.Coin, Color.Wheat);
+        Card(22, 230, "BANK / RUN", $"{data.Coins} / {_level.RunCoins.Pending}", PropertyBag.Content.Coin, Color.Wheat);
         Card(264, 200, _level.FireBoost.IsActive ? "UNLIMITED FIRE" : "FIREBALLS",
             _level.FireBoost.IsActive ? $"{Math.Ceiling(_level.FireBoost.SecondsLeft)}s" : data.OwnedFlames.ToString(),
             _level.FireBoost.IsActive ? PropertyBag.Content.UnlimitedFire : PropertyBag.Content.Flame, Color.Orange);

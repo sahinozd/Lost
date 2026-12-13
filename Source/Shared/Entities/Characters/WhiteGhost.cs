@@ -67,17 +67,10 @@ public class WhiteGhost : BaseGhost
         {
             var userData = PropertyBag.UserData;
 
-            if (userData.Coins > 0)
+            var oldBalance = userData.Coins;
+            PropertyBag.RunCoins.ApplyPenalty(userData, 25);
+            if (userData.Coins != oldBalance)
             {
-                if (userData.Coins - 25 < 0)
-                {
-                    userData.Coins = 0;
-                }
-                else
-                {
-                    userData.Coins -= 25;
-                }
-
                 PropertyBag.UserData = userData;
             }
             _amountDeducted = true;

@@ -44,3 +44,19 @@ public static class KeyboardControls
     /// <returns>True while J is held, otherwise false.</returns>
     public static bool Jump(KeyboardState keyboard) => keyboard.IsKeyDown(Keys.J);
 }
+
+/// <summary>Requires a release after opening gameplay before accepting the fire key.</summary>
+public sealed class KeyboardFireInput
+{
+    private bool _ready;
+
+    public bool Update(KeyboardState keyboard)
+    {
+        var down = KeyboardControls.Fire(keyboard);
+        if (!down)
+        {
+            _ready = true;
+        }
+        return _ready && down;
+    }
+}

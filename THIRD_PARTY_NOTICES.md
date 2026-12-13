@@ -5,6 +5,22 @@ They retain their own copyright and license terms; the game's
 [MIT License](LICENSE) does not replace them. Project-owned artwork and audio
 also use MIT; third-party assets and fonts retain their original terms.
 
+## Fonts
+
+- [Pirata One](https://github.com/google/fonts/tree/main/ofl/pirataone) by Rodrigo
+  Fuenzalida and Nicolas Massi is used to generate interface artwork. The original
+  font and its [SIL Open Font License 1.1](Artwork/Fonts/PirataOne-OFL.txt) are
+  included in `Artwork/Fonts`. The font is not required at game runtime.
+
+## Audio
+
+- `cc0-bell.wav` and `cc0-door.wav` are recordings from [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx) by rubberduck, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The original files are `bell_01.ogg` and `door_01.ogg`.
+- `cc0-dungeon.wav` is [Loopable Dungeon Ambience](https://opengameart.org/content/loopable-dungeon-ambience) by JaggedStone, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+- `cc0-beast-growl.wav` is `Beast Growl 1.wav` from [Monster or beast sounds](https://opengameart.org/content/monster-or-beast-sounds) by pauliuw, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+
+These files were converted to mono, 22050 Hz, 16-bit WAV. The dungeon ambience
+is a third-party soundscape, not claimed to be a field recording.
+
 The tables below describe the declared packages and notable native dependencies
 in the current restore. Wildcard versions are shown together with the resolved
 version inspected; a later restore may resolve a different patch. Recheck
