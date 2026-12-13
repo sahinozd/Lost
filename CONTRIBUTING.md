@@ -3,9 +3,7 @@
 Thanks for helping improve Lost! Bug reports, gameplay ideas, documentation and
 focused code changes are welcome.
 
-This project is maintained in limited spare time. There is no guaranteed review
-time, and not every feature or pull request will be accepted. Discuss substantial
-gameplay or architectural changes in an issue before implementing them.
+Discuss substantial gameplay or architectural changes in an issue first.
 
 ## Reporting Bugs
 
@@ -15,7 +13,7 @@ the bug-report template. Include:
 - Device/model, OS version and the build or commit being tested.
 - Level or random-maze mode, input method and reproducible steps.
 - Expected and actual behavior; a screenshot or relevant logs if useful.
-- Whether the issue involves saved progress or an older Lost installation.
+- Whether the issue involves saved progress.
 
 Do not upload personal information, signing credentials or private save data.
 For vulnerabilities, follow [SECURITY.md](SECURITY.md), not a public bug report.
@@ -29,10 +27,8 @@ For vulnerabilities, follow [SECURITY.md](SECURITY.md), not a public bug report.
 5. Update affected documentation and submit a pull request explaining the
    change, related issue and validation performed.
 
-Explain public methods with XML summary comments in plain, conversational
-English. Describe what the method actually does, and use commas rather than
-long dashes. Explain each input with a `param` comment and each returned value
-with a `returns` comment. Document generic inputs with `typeparam` comments.
+Document public methods with plain-English XML summaries, inputs (`param`),
+return values (`returns`) and generic parameters (`typeparam`).
 
 ```powershell
 dotnet build .\LostModern.slnx
@@ -48,8 +44,8 @@ builds and content generation.
 ## Gameplay and Platform Safety
 
 - Preserve saved-data compatibility, or clearly document an intentional change.
-- Use the isolated Android test package; never install over a user's original
-  Lost app while migration/signing compatibility is unverified.
+- Use the isolated Android test package to keep development installs and saves
+  separate from player installations.
 - Validate keyboard menus and mobile controls when changing shared input/UI.
 - Keep simulation in updates rather than making gameplay depend on rendering.
 - State which devices/platforms were actually tested. A build is not a device
