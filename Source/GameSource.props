@@ -1,0 +1,10 @@
+<Project>
+  <PropertyGroup>
+    <DefineConstants>$(DefineConstants);LOST_MODERN</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Mazes\*.xml">
+      <LogicalName>Lost.Content.Mazes.%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+</Project>
