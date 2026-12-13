@@ -2,9 +2,7 @@
 
 ## Supported Scope
 
-Security fixes are considered for the latest development version of Lost.
-Older game binaries and the retired Windows Phone version are not maintained
-security targets. There is no guaranteed support or response timeline.
+Security reports cover the current development version of Lost.
 
 Relevant concerns include unsafe saved-data handling, dependency/native-library
 vulnerabilities, and Android/iOS host behavior that could expose users or data.
@@ -30,5 +28,4 @@ Ordinary gameplay bugs and feature requests belong in
 ## Installation Safety
 
 Use the isolated Android test package described in [README.md](README.md).
-Do not overwrite an original Lost installation while signing compatibility
-and saved-game migration remain unverified.
+Keep development installs and saves separate from player installations.

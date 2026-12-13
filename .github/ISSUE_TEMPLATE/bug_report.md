@@ -29,7 +29,7 @@ of posting details publicly.
 - .NET SDK version (for build problems):
 - Level or random-maze mode:
 - Input method (keyboard, mouse, joystick):
-- Original app or isolated Android test package:
+- App package ID:
 
 ## Evidence
 
@@ -38,5 +38,5 @@ private save data and credentials.
 
 ## Additional Context
 
-Does this involve an existing save, a previous installation, backgrounding
-the app, or a particular screen size/orientation?
+Does this involve saved progress, backgrounding, or a particular screen
+size/orientation?

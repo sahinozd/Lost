@@ -21,10 +21,9 @@ also use MIT; third-party assets and fonts retain their original terms.
 These files were converted to mono, 22050 Hz, 16-bit WAV. The dungeon ambience
 is a third-party soundscape, not claimed to be a field recording.
 
-The tables below describe the declared packages and notable native dependencies
-in the current restore. Wildcard versions are shown together with the resolved
-version inspected; a later restore may resolve a different patch. Recheck
-notices when changing dependencies.
+The tables list declared packages and notable native dependencies. Wildcard
+entries include the inspected resolved version. Recheck notices when updating
+dependencies.
 
 ## MonoGame
 
@@ -83,8 +82,8 @@ component notices.
   and Stefan Koch; its native dependencies retain their separate licenses.
 - **Dxc**: packaged Windows binaries include Microsoft, MIT and LLVM notices.
   Review all applicable files, not only the top-level license.
-- **FFmpeg/FFprobe** are content-build executables, not a new MIT grant for
-  their binaries. Review the actual packaged build and its GPL/source
+- **FFmpeg/FFprobe** are content-build executables with their own licenses.
+  Review the packaged build and its GPL/source
   obligations before redistributing these tools.
 
 Do not commit restored tool binaries or `bin`/`obj` directories. A game binary
