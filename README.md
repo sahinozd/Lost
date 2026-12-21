@@ -93,6 +93,15 @@ dotnet build .\Platforms\Android\LostModern.Android.csproj -p:ApplicationId=com.
 App identity and version settings are in
 [Resources/Identity.props](Resources/Identity.props).
 
+The release workflow signs the APK with the release key in three repository
+secrets: `ANDROID_KEYSTORE_BASE64` (the keystore file, base64-encoded),
+`ANDROID_KEYSTORE_PASSWORD` and `ANDROID_KEY_ALIAS`. Without them it signs with
+a throwaway debug key. The original 2015 app was signed with an older key,
+kept in `ANDROID_OLD_KEYSTORE_BASE64`, `ANDROID_OLD_KEYSTORE_PASSWORD` and
+`ANDROID_OLD_KEY_ALIAS`. With those set, the workflow adds a key rotation
+(APK Signature Scheme v3 lineage), so the APK installs as an update over the
+original app. Every release must keep using these same keys.
+
 ### iOS
 
 Open [LostModern.iOS.slnx](LostModern.iOS.slnx) on a Mac with the .NET iOS and
