@@ -52,6 +52,15 @@ repeatable shots with a short interval.
 | Android | Build, installation and launch verified on an A059 phone |
 | iOS | Host included; Mac build and device validation required |
 
+## Download
+
+Ready-to-play packages are attached to each
+[GitHub release](https://github.com/sahinozd/Lost/releases/latest):
+
+- **Windows**: download `Lost-win-x64.zip`, extract it and run `Lost.exe`.
+- **Android**: download `Lost-android.apk` on the phone and install it (allow
+  installs from your browser or file manager when asked).
+
 ## Build and Run
 
 ### Requirements
