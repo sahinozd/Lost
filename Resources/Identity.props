@@ -28,6 +28,15 @@
     <!-- Public version string players see. Android versionName, iOS CFBundleShortVersionString. -->
     <ApplicationDisplayVersion>1.4</ApplicationDisplayVersion>
 
+
+    <!-- Microsoft Store identity, from Partner Center: Product management > Product identity. Used by Tools/BuildMsix.ps1. -->
+    <StoreIdentityName>60992SahinOzdemir.LostRemastered</StoreIdentityName>
+    <StoreDisplayName>Lost! Remastered</StoreDisplayName>
+    <StorePublisher>CN=A05355E1-C54B-40E0-A40A-E1A01DE9446D</StorePublisher>
+    <StorePublisherDisplayName>Sahin Ozdemir</StorePublisherDisplayName>
+    <StoreDescription>A spooky maze adventure: guide a magician through haunted paths, rescue spirits, collect treasure and find your way home.</StoreDescription>
+    <StoreTileColor>#1A1430</StoreTileColor>
+
   </PropertyGroup>
 
 </Project>
