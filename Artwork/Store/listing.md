@@ -49,8 +49,7 @@ Games → Adventure (Microsoft Store) / Adventure (Google Play)
 
 ## Privacy Policy
 
-The game collects no data and needs no internet access, so the Microsoft Store does not require a
-privacy policy. If a form asks for one anyway, state that Lost! collects and shares no data.
+https://github.com/sahinozd/Lost/blob/main/PRIVACY.md
 
 ## Copyright
 
