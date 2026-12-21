@@ -28,6 +28,10 @@ jobs:
         with:
           global-json-file: global.json
 
+      # The game build runs the content builder without restoring it, so restore it first
+      - name: Restore the content builder
+        run: dotnet restore Content/Content.csproj
+
       - name: Run tests
         run: dotnet test Tests/Lost.Tests.csproj -c Release
 
@@ -65,6 +69,9 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+
+      - name: Restore the content builder
+        run: dotnet restore Content/Content.csproj
 
       - name: Install the Android workload
         run: dotnet workload install android
