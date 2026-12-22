@@ -23,5 +23,8 @@
     <PackageReference Include="MonoGame.Tool.FFprobe" Version="7.0.0.*" />
     <PackageReference Include="AssimpNetter" Version="6.0.5.0" ExcludeAssets="native;build" />
     <PackageReference Include="MonoGame.Library.Assimp" Version="6.0.5.*" />
+    <!-- MonoGame.Framework.Content.Pipeline brings YamlDotNet 16.3.0, which has a known high severity
+         vulnerability (GHSA-r5w3-c3gf-w53h, fixed in 18.1.2). Pin the fixed version. -->
+    <PackageReference Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
 </Project>
