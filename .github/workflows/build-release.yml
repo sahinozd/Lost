@@ -153,11 +153,32 @@ jobs:
           rm -f "$old"
           apksigner verify --print-certs Lost-android.apk | grep -E 'v2 scheme|v3 scheme|DN:'
 
+      # Google Play gets an App Bundle: the game is too big for Play's 100 MB APK limit. Google
+      # holds the original key (Play App Signing) and signs what players download; the bundle is
+      # signed with the release key, which is the Play upload key. Version codes start at 200, above
+      # the ones used on Play by hand (150) and clear of the GitHub APK's.
+      - name: Build the Google Play App Bundle
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ ! -f "$RUNNER_TEMP/release.keystore" ]; then
+            echo "::warning::No ANDROID_KEYSTORE_BASE64 secret: skipping the Google Play App Bundle"
+            exit 0
+          fi
+          dotnet publish $PROJECT -c Release -o "$RUNNER_TEMP/aab" -p:AndroidPackageFormat=aab \
+            -p:AndroidSdkDirectory="$ANDROID_HOME" \
+            -p:ApplicationDisplayVersion=$VERSION -p:ApplicationVersion=$((200 + GITHUB_RUN_NUMBER)) $SIGNING
+          cp "$RUNNER_TEMP/aab/com.SahinOzdemir.Lost-Signed.aab" Lost-googleplay.aab
+          "$JAVA_HOME/bin/keytool" -printcert -jarfile Lost-googleplay.aab | grep -E 'Owner:|SHA256:'
+
       - name: Upload build artifact
         uses: actions/upload-artifact@v7
         with:
           name: Lost-android
-          path: Lost-android.apk
+          path: |
+            Lost-android.apk
+            Lost-googleplay.aab
+          if-no-files-found: ignore
 
   # One release for both platforms, created once both packages are built
   release:
@@ -177,5 +198,6 @@ jobs:
           files: |
             Lost-win-x64.zip
             Lost-android.apk
+            Lost-googleplay.aab
             Lost-win-x64.msix
           generate_release_notes: true
